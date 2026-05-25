@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar Sesión — BloodBank</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        height: 100%;
+        font-family: "Inter", sans-serif;
+        background: #f0f0f0;
+      }
+
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 24px;
+        background:
+          radial-gradient(
+            ellipse at 20% 50%,
+            rgba(211, 47, 47, 0.07) 0%,
+            transparent 60%
+          ),
+          radial-gradient(
+            ellipse at 80% 20%,
+            rgba(211, 47, 47, 0.04) 0%,
+            transparent 50%
+          ),
+          #efefef;
+      }
+
+      /* ════════════════════════
+           WRAPPER CARD PRINCIPAL
+        ════════════════════════ */
+      .login-card {
+        width: 100%;
+        max-width: 960px;
+        min-height: 560px;
+        border-radius: 24px;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 42% 58%;
+        box-shadow:
+          0 24px 80px rgba(0, 0, 0, 0.13),
+          0 4px 16px rgba(0, 0, 0, 0.06),
+          0 0 0 1px rgba(0, 0, 0, 0.04);
+      }
+
+      /* ════════════════════════
+           PANEL IZQUIERDO
+        ════════════════════════ */
+      .left {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 32px 30px;
+        background: #1a1a1a;
+        overflow: hidden;
+        min-height: 560px;
+      }
+
+      /* Imagen de fondo */
+      .left-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        z-index: 0;
+      }
+
+      /* Overlay oscuro */
+      .left-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(
+          175deg,
+          rgba(0, 0, 0, 0.45) 0%,
+          rgba(0, 0, 0, 0.6) 50%,
+          rgba(0, 0, 0, 0.78) 100%
+        );
+      }
+
+      /* Todo el contenido del left va sobre z-index 2 */
+      .left > *:not(.left-img):not(.left-overlay) {
+        position: relative;
+        z-index: 2;
+      }
+
+      /* Marca */
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brand-dot {
+        width: 34px;
+        height: 34px;
+        background: #d32f2f;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(211, 47, 47, 0.45);
+      }
+      .brand-dot svg {
+        width: 15px;
+        height: 15px;
+        fill: white;
+      }
+      .brand-name {
+        font-size: 16px;
+        font-weight: 800;
+        color: white;
+        letter-spacing: -0.2px;
+      }
+
+      /* Cuerpo central */
+      .left-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 32px 0 24px;
+      }
+      .portal-label {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 2.5px;
+        text-transform: uppercase;
+        color: #d32f2f;
+        margin-bottom: 16px;
+      }
+      .left-h1 {
+        font-size: 26px;
+        font-weight: 800;
+        color: white;
+        line-height: 1.22;
+        letter-spacing: -0.4px;
+        margin-bottom: 14px;
+      }
+      .left-p {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.58);
+        line-height: 1.72;
+      }
+
+      /* Pill inferior */
+      .pill {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        border-radius: 100px;
+        padding: 11px 16px;
+      }
+      .pill-icon {
+        width: 30px;
+        height: 30px;
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+      .pill-text {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.82);
+        font-weight: 500;
+        line-height: 1.4;
+      }
+
+      /* ════════════════════════
+           PANEL DERECHO
+        ════════════════════════ */
+      .right {
+        background: white;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 40px 44px;
+        position: relative;
+        overflow-y: auto;
+      }
+
+      .back {
+        position: absolute;
+        top: 20px;
+        right: 22px;
+        font-size: 12.5px;
+        color: #888;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: 500;
+        text-decoration: none;
+        padding: 6px 10px;
+        border-radius: 7px;
+        transition:
+          color 0.15s,
+          background 0.15s;
+      }
+      .back:hover {
+        color: #333;
+        background: #f5f5f5;
+      }
+      .back svg {
+        width: 13px;
+        height: 13px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+      }
+
+      /* Encabezado del form */
+      .card-h {
+        font-size: 24px;
+        font-weight: 800;
+        color: #111;
+        letter-spacing: -0.5px;
+        margin-bottom: 5px;
+        line-height: 1.15;
+      }
+      .card-p {
+        font-size: 13px;
+        color: #aaaaaa;
+        margin-bottom: 28px;
+        line-height: 1.5;
+      }
+
+      /* Alertas */
+      .alert {
+        padding: 10px 13px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .alert-e {
+        background: #fef2f2;
+        border: 1.5px solid #fecaca;
+        color: #b91c1c;
+      }
+      .alert-s {
+        background: #f0fdf4;
+        border: 1.5px solid #bbf7d0;
+        color: #15803d;
+      }
+
+      /* Campo */
+      .fg {
+        margin-bottom: 15px;
+      }
+      .fh {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 7px;
+      }
+      .fl {
+        font-size: 13px;
+        font-weight: 600;
+        color: #1a1a1a;
+      }
+      .fhint {
+        font-size: 11.5px;
+        color: #c0c0c0;
+      }
+      .fforgot {
+        font-size: 12px;
+        color: #d32f2f;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .fforgot:hover {
+        text-decoration: underline;
+      }
+
+      .iw {
+        position: relative;
+      }
+      .ii {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        pointer-events: none;
+      }
+      .ii svg {
+        width: 15px;
+        height: 15px;
+        stroke: #c8c8c8;
+        fill: none;
+        stroke-width: 1.8;
+      }
+
+      .fi {
+        width: 100%;
+        padding: 11px 12px 11px 38px;
+        border: 1.5px solid #ebebeb;
+        border-radius: 9px;
+        font-size: 13.5px;
+        font-family: "Inter", sans-serif;
+        color: #1a1a1a;
+        background: #fafafa;
+        outline: none;
+        transition:
+          border-color 0.18s,
+          box-shadow 0.18s,
+          background 0.18s;
+      }
+      .fi::placeholder {
+        color: #c8c8c8;
+      }
+      .fi:focus {
+        border-color: #d32f2f;
+        background: white;
+        box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.08);
+      }
+
+      .eye {
+        position: absolute;
+        right: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        color: #c8c8c8;
+        padding: 0;
+      }
+      .eye svg {
+        width: 15px;
+        height: 15px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.8;
+      }
+      .eye:hover {
+        color: #888;
+      }
+
+      /* Checkbox */
+      .cr {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 20px;
+      }
+      .chk {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 16px;
+        height: 16px;
+        border: 1.8px solid #dcdcdc;
+        border-radius: 4px;
+        cursor: pointer;
+        position: relative;
+        flex-shrink: 0;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .chk:checked {
+        background: #d32f2f;
+        border-color: #d32f2f;
+      }
+      .chk:checked::after {
+        content: "";
+        position: absolute;
+        top: 1px;
+        left: 4px;
+        width: 5px;
+        height: 8px;
+        border: 2px solid white;
+        border-top: none;
+        border-left: none;
+        transform: rotate(45deg);
+      }
+      .cl {
+        font-size: 12.5px;
+        color: #777;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      /* Botón principal */
+      .btn {
+        width: 100%;
+        padding: 13px;
+        background: #d32f2f;
+        color: white;
+        border: none;
+        border-radius: 100px;
+        font-size: 14px;
+        font-weight: 700;
+        font-family: "Inter", sans-serif;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition:
+          background 0.18s,
+          transform 0.15s,
+          box-shadow 0.18s;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 16px rgba(211, 47, 47, 0.3);
+      }
+      .btn:hover {
+        background: #b71c1c;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(211, 47, 47, 0.38);
+      }
+      .btn svg {
+        width: 16px;
+        height: 16px;
+        stroke: white;
+        fill: none;
+        stroke-width: 2.2;
+      }
+
+      /* Divider */
+      .dv {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .dl {
+        flex: 1;
+        height: 1px;
+        background: #eeeeee;
+      }
+      .dt {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: #c0c0c0;
+      }
+
+      /* Botón alternativo */
+      .btn-alt {
+        width: 100%;
+        padding: 11px;
+        background: white;
+        border: 1.5px solid #ebebeb;
+        border-radius: 9px;
+        font-size: 13px;
+        font-family: "Inter", sans-serif;
+        font-weight: 600;
+        color: #1a1a1a;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        transition:
+          border-color 0.18s,
+          background 0.18s;
+        margin-bottom: 20px;
+      }
+      .btn-alt:hover {
+        border-color: #ccc;
+        background: #fafafa;
+      }
+      .btn-alt svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      /* Registro */
+      .reg {
+        text-align: center;
+        font-size: 12.5px;
+        color: #aaaaaa;
+      }
+      .reg a {
+        color: #d32f2f;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .reg a:hover {
+        text-decoration: underline;
+      }
+
+      /* ════════════════════════
+           RESPONSIVE
+        ════════════════════════ */
+      @media (max-width: 680px) {
+        body {
+          padding: 16px;
+          align-items: flex-start;
+          padding-top: 32px;
+        }
+        .login-card {
+          grid-template-columns: 1fr;
+          max-width: 440px;
+          margin: 0 auto;
+          box-shadow: 0 12px 48px rgba(0, 0, 0, 0.12);
+        }
+        .left {
+          min-height: 180px;
+          padding: 24px;
+        }
+        .left-body {
+          padding: 14px 0 10px;
+        }
+        .left-h1 {
+          font-size: 20px;
+        }
+        .right {
+          padding: 28px 24px 32px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="login-card">
+      <!-- ══ PANEL IZQUIERDO ══ -->
+      <div class="left">
+        <!-- Imagen de fondo con fallback -->
+        <img
+          class="left-img"
+          src="https://i.pinimg.com/736x/e8/78/4b/e8784b34d3a97531a52723ad6faa25c1.jpg"
+          onerror="
+            this.src =
+              'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=900&q=85&auto=format&fit=crop';
+            this.onerror = null;
+          "
+          alt=""
+          aria-hidden="true"
+        />
+        <div class="left-overlay"></div>
+
+        <div class="brand">
+          <div class="brand-dot">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 21.593c-5.63-5.539-11-10.297-11-14.402 0-3.791 3.068-5.191 5.281-5.191 1.312 0 4.151.501 5.719 4.457 1.59-3.968 4.464-4.447 5.726-4.447 2.54 0 5.274 1.621 5.274 5.181 0 4.069-5.136 8.625-11 14.402z"
+              />
+            </svg>
+          </div>
+          <span class="brand-name">Donacion</span>
+        </div>
+
+        <div class="left-body">
+          <div class="portal-label">Portal del Voluntario</div>
+          <h2 class="left-h1">Cada gota cuenta una nueva historia de vida.</h2>
+          <p class="left-p">
+            Inicia sesión para revisar tu historial de donaciones, consultar tu
+            tipo de sangre certificado y reservar tu próximo turno de ayuda.
+          </p>
+        </div>
+
+        <div class="pill">
+          <div class="pill-icon">🏆</div>
+          <div class="pill-text">
+            Próxima jornada de donación: Mañana de 8:00 a 16:00
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ PANEL DERECHO ══ -->
+      <div class="right">
+        <a href="/" class="back">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></svg>
+          Volver al inicio
+        </a>
+
+        <h1 class="card-h">¡Qué bueno verte de nuevo!</h1>
+        <p class="card-p">
+          Ingresa tus credenciales para acceder a tu panel médico.
+        </p>
+
+        <div th:if="${errorMsg}" class="alert alert-e">
+          ❌ <span th:text="${errorMsg}"></span>
+        </div>
+        <div th:if="${logoutMsg}" class="alert alert-s">
+          ✅ <span th:text="${logoutMsg}"></span>
+        </div>
+
+        <form th:action="@{/login}" method="post">
+          <div class="fg">
+            <div class="fh">
+              <label class="fl" for="username">Correo electrónico</label>
+              <span class="fhint">Ej: ana@ejemplo.com</span>
+            </div>
+            <div class="iw">
+              <span class="ii">
+                <svg viewBox="0 0 24 24">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <polyline points="2,4 12,13 22,4" />
+                </svg>
+              </span>
+              <input
+                type="text"
+                id="username"
+                name="username"
+                class="fi"
+                placeholder="Ingresa tu correo registrado"
+                required
+                autocomplete="username"
+              />
+            </div>
+          </div>
+
+          <div class="fg">
+            <div class="fh">
+              <label class="fl" for="password">Contraseña</label>
+              
+            </div>
+            <div class="iw">
+              <span class="ii">
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="11" width="18" height="11" rx="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                class="fi"
+                placeholder="············"
+                required
+                autocomplete="current-password"
+              />
+              <button type="button" class="eye" id="togglePwd">
+                <svg viewBox="0 0 24 24">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+            <a href="#" class="fforgot">¿La olvidaste?</a>
+          </div>
+
+          <div class="cr">
+            <input
+              type="checkbox"
+              class="chk"
+              id="remember"
+              name="remember-me"
+            />
+            <label class="cl" for="remember"
+              >Mantener mi sesión iniciada en este dispositivo</label
+            >
+          </div>
+
+          <button type="submit" class="btn">
+            Ingresar a mi cuenta
+            <svg viewBox="0 0 24 24">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </button>
+        </form>
+
+        <div class="dv">
+          <div class="dl"></div>
+          <span class="dt">O accede alternativamente</span>
+          <div class="dl"></div>
+        </div>
+
+        <button class="btn-alt">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#D32F2F"
+            stroke-width="1.8"
+          >
+            <path
+              d="M12 2C9.5 2 7.5 4 7.5 6.5S9.5 11 12 11s4.5-2 4.5-4.5S14.5 2 12 2z"
+            />
+            <path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7" />
+            <path d="M19 8l-1.5 1.5M19 11h-2M19 14l-1.5-1.5" />
+          </svg>
+          Acceder con Huella o ID Digital
+        </button>
+
+        <div class="reg">
+          ¿No eres donante registrado aún? <a href="#">Regístrate aquí</a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const pwd = document.getElementById("password");
+      document.getElementById("togglePwd").addEventListener("click", () => {
+        pwd.type = pwd.type === "password" ? "text" : "password";
+      });
+    </script>
+  </body>
+</html>

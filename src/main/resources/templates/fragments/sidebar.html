@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<body>
+
+  <aside th:fragment="sidebar(activePage)" class="sidebar">
+
+    <div class="sidebar-brand">
+      <div class="brand-icon">🩸</div>
+      <div>
+        <div class="brand-name">BloodBank</div>
+        <div class="brand-sub">SENA CIMM · ADSO</div>
+      </div>
+    </div>
+
+    <div class="nav-group-label">Principal</div>
+    <a th:href="@{/dashboard}" class="nav-item" th:classappend="${activePage == 'dashboard'} ? 'active' : ''">
+      <span class="ni">📊</span> Dashboard
+    </a>
+
+    <div class="nav-group-label">Gestión</div>
+    <a th:href="@{/donantes-view}" class="nav-item" th:classappend="${activePage == 'donantes'} ? 'active' : ''">
+      <span class="ni">👥</span> Donantes
+    </a>
+    <a th:href="@{/donaciones-view}" class="nav-item" th:classappend="${activePage == 'donaciones'} ? 'active' : ''">
+      <span class="ni">💉</span> Donaciones
+    </a>
+    <a th:href="@{/inventario-view}" class="nav-item" th:classappend="${activePage == 'inventario'} ? 'active' : ''">
+      <span class="ni">🩸</span> Inventario
+    </a>
+
+    <div class="nav-group-label">Sistema</div>
+    <a href="/swagger-ui.html" target="_blank" class="nav-item">
+      <span class="ni">📘</span> API Docs
+    </a>
+    <a th:href="@{/}" class="nav-item">
+      <span class="ni">🏠</span> Inicio
+    </a>
+
+    <!-- Usuario y Logout -->
+    <div style="margin-top:auto;padding:16px 12px;border-top:1px solid var(--border-soft)">
+      <!-- Info del usuario logueado -->
+      <div style="background:var(--primary-pale);border:1.5px solid var(--border);
+                border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:34px;height:34px;border-radius:50%;background:var(--primary-dim);
+                    color:var(--primary-dark);display:flex;align-items:center;
+                    justify-content:center;font-size:14px;font-weight:800;flex-shrink:0">
+            <!-- Inicial del username -->
+            <!-- Inicial del username -->
+            <span
+              th:text="${#authentication != null} ? ${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 1))} : 'U'">U</span>
+          </div>
+          <div style="min-width:0">
+            <!-- Nombre completo -->
+            <div style="font-size:13px;font-weight:700;color:var(--text);overflow:hidden;
+            text-overflow:ellipsis;white-space:nowrap"
+              th:text="${#authentication != null} ? ${#authentication.name} : 'usuario'">usuario</div>
+            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px"
+              sec:authorize="hasRole('ADMIN')">Administrador</div>
+            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px"
+              sec:authorize="hasRole('USER')">Usuario</div>
+          </div>
+        </div>
+      </div>
+      <!-- Logout -->
+      <form th:action="@{/logout}" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+        <button type="submit" style="width:100%;padding:10px;background:var(--danger-bg);color:var(--danger);
+                     border:1.5px solid rgba(204,68,68,.2);border-radius:var(--radius-sm);
+                     font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);
+                     transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px">
+          🚪 Cerrar sesión
+        </button>
+      </form>
+    </div>
+
+  </aside>
+
+</body>
+
+</html>

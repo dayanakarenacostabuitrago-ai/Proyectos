@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Donaciones — BloodBank</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link th:href="@{/css/bloodbank.css}" rel="stylesheet" />
+  </head>
+  <body>
+    <div th:replace="~{fragments/sidebar :: sidebar('donaciones')}"></div>
+
+    <div class="main-content">
+      <!-- REEMPLAZA ESTA SECCIÓN en tu donaciones.html -->
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>💉 Donaciones</h1>
+          <p>Registro y historial de donaciones de sangre</p>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center">
+          <!-- Botón Exportar PDF (nuevo) -->
+          <button
+            class="btn btn-white"
+            onclick="exportarPdf()"
+            id="btnExportPdf"
+            title="Descargar historial en PDF"
+          >
+            <span style="display: flex; align-items: center; gap: 6px">
+              📄 Exportar PDF
+            </span>
+          </button>
+          <!-- Botón Registrar (existente) -->
+          <button class="btn btn-primary" onclick="openModal('modalDonacion')">
+            + Registrar Donación
+          </button>
+        </div>
+      </div>
+
+      <div class="page-body">
+        <!-- Stats rápidos -->
+        <div class="stats-row" id="donStats">
+          <div class="stat-card rose" data-icon="💉">
+            <div class="stat-label">Total donaciones</div>
+            <div class="stat-value" id="dstat-total">—</div>
+          </div>
+          <div class="stat-card green" data-icon="🩸">
+            <div class="stat-label">ml recolectados</div>
+            <div class="stat-value" id="dstat-ml">—</div>
+            <div class="stat-sub">Total histórico</div>
+          </div>
+          <div class="stat-card amber" data-icon="📅">
+            <div class="stat-label">Última donación</div>
+            <div class="stat-value" style="font-size: 16px" id="dstat-ultima">
+              —
+            </div>
+          </div>
+        </div>
+
+        <!-- Historial de donaciones -->
+        <div class="card">
+          <div class="card-head">
+            <h3>📋 Historial de Donaciones</h3>
+            <div style="display: flex; gap: 10px; align-items: center">
+              <input
+                type="text"
+                id="searchDon"
+                class="form-control"
+                style="width: 200px; padding: 8px 12px; font-size: 13px"
+                placeholder="🔍 Buscar código o donante..."
+                oninput="filterDonaciones()"
+              />
+              <button class="btn btn-white btn-sm" onclick="loadDonaciones()">
+                ↻
+              </button>
+            </div>
+          </div>
+          <div class="card-body" style="padding: 16px">
+            <div id="donacionesList" class="donation-list">
+              <div class="loading-state">
+                <div class="spin">⭮</div>
+                <p>Cargando...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════
+     MODAL — REGISTRAR DONACIÓN
+════════════════════════════════════════════════════════ -->
+    <div class="modal-overlay" id="modalDonacion">
+      <div class="modal-box" style="max-width: 520px">
+        <div class="modal-head">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <div
+              style="
+                width: 38px;
+                height: 38px;
+                border-radius: 10px;
+                background: var(--success-bg);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 18px;
+              "
+            >
+              💉
+            </div>
+            <div>
+              <h2>Registrar Nueva Donación</h2>
+              <p style="font-size: 12px; color: var(--muted); margin-top: 1px">
+                El sistema validará los requisitos médicos automáticamente
+              </p>
+            </div>
+          </div>
+          <button class="btn-close" onclick="closeModal('modalDonacion')">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Info de validación médica -->
+          <div
+            style="
+              background: var(--primary-pale);
+              border: 1.5px solid var(--primary-light);
+              border-radius: var(--radius-sm);
+              padding: 14px 16px;
+              margin-bottom: 20px;
+            "
+          >
+            <p
+              style="
+                font-size: 13px;
+                font-weight: 700;
+                color: var(--primary-dark);
+                margin-bottom: 8px;
+              "
+            >
+              🛡️ El sistema verificará automáticamente:
+            </p>
+            <ul
+              style="
+                font-size: 12px;
+                color: var(--muted);
+                padding-left: 18px;
+                line-height: 2;
+              "
+            >
+              <li>Donante mayor de 18 años</li>
+              <li>Peso mínimo de 50 kg</li>
+              <li>Mínimo 3 meses desde la última donación</li>
+              <li>Consentimiento informado aceptado y firmado</li>
+            </ul>
+          </div>
+
+          <!-- Buscar donante -->
+          <div class="form-group" style="margin-bottom: 16px">
+            <label class="form-label">Buscar Donante</label>
+            <div style="display: flex; gap: 10px">
+              <input
+                id="don-buscar"
+                class="form-control"
+                placeholder="Nombre o documento del donante..."
+                style="flex: 1"
+                oninput="buscarDonante()"
+              />
+            </div>
+            <!-- Resultados de búsqueda -->
+            <div
+              id="donResultados"
+              style="
+                display: none;
+                background: white;
+                border: 1.5px solid var(--border);
+                border-radius: var(--radius-sm);
+                margin-top: 6px;
+                max-height: 160px;
+                overflow-y: auto;
+                box-shadow: var(--shadow);
+              "
+            ></div>
+            <!-- Donante seleccionado -->
+            <div
+              id="donSeleccionado"
+              style="
+                display: none;
+                background: var(--success-bg);
+                border: 1.5px solid rgba(93, 176, 138, 0.3);
+                border-radius: var(--radius-sm);
+                padding: 12px 14px;
+                margin-top: 8px;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                "
+              >
+                <div>
+                  <div
+                    style="font-size: 14px; font-weight: 700"
+                    id="donNombreSelected"
+                  >
+                    —
+                  </div>
+                  <div
+                    style="font-size: 12px; color: var(--muted)"
+                    id="donInfoSelected"
+                  >
+                    —
+                  </div>
+                </div>
+                <button
+                  class="btn btn-white btn-sm"
+                  onclick="deseleccionarDonante()"
+                >
+                  ✕ Cambiar
+                </button>
+              </div>
+            </div>
+            <input type="hidden" id="don-idDonante" />
+            <span class="field-error" id="e-don-donante"></span>
+          </div>
+
+          <div class="form-grid" style="grid-template-columns: 1fr">
+            <div class="form-group">
+              <label class="form-label">Cantidad a donar (ml) *</label>
+              <input
+                id="don-cantidadMl"
+                type="number"
+                min="100"
+                max="550"
+                class="form-control"
+                placeholder="Entre 100 y 550 ml (estándar: 450 ml)"
+              />
+              <p class="form-hint">
+                Rango permitido: 100 – 550 ml. Una donación estándar es de 450
+                ml.
+              </p>
+              <span class="field-error" id="e-don-cantidadMl"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Observaciones médicas</label>
+              <textarea
+                id="don-observaciones"
+                class="form-control"
+                rows="3"
+                placeholder="Anotaciones del médico encargado (opcional)..."
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button class="btn btn-white" onclick="closeModal('modalDonacion')">
+            Cancelar
+          </button>
+          <button
+            class="btn btn-primary"
+            id="btnRegistrarDon"
+            onclick="registrarDonacion()"
+          >
+            💉 Registrar Donación
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal confirmación de donación exitosa -->
+    <div class="modal-overlay" id="modalDonExito">
+      <div class="modal-box" style="max-width: 440px; text-align: center">
+        <div class="modal-body" style="padding: 40px 32px">
+          <div style="font-size: 64px; margin-bottom: 16px">🎉</div>
+          <h2
+            style="
+              font-size: 22px;
+              font-weight: 900;
+              color: var(--success);
+              margin-bottom: 10px;
+            "
+          >
+            ¡Donación Registrada!
+          </h2>
+          <p style="color: var(--muted); margin-bottom: 20px; font-size: 14px">
+            La donación fue registrada exitosamente.<br />Código único generado:
+          </p>
+          <div
+            style="
+              background: var(--primary-pale);
+              border: 2px solid var(--primary-light);
+              border-radius: var(--radius-sm);
+              padding: 16px;
+              margin-bottom: 24px;
+            "
+          >
+            <div
+              style="
+                font-size: 12px;
+                color: var(--muted);
+                margin-bottom: 4px;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+              "
+            >
+              Código de donación
+            </div>
+            <div
+              id="exito-codigo"
+              style="
+                font-size: 24px;
+                font-weight: 900;
+                color: var(--primary-dark);
+              "
+            >
+              —
+            </div>
+          </div>
+          <div
+            id="exito-detalles"
+            style="
+              font-size: 13px;
+              color: var(--muted);
+              margin-bottom: 24px;
+              line-height: 1.8;
+            "
+          ></div>
+          <button
+            class="btn btn-primary"
+            onclick="
+              closeModal('modalDonExito');
+              loadDonaciones();
+            "
+            style="width: 100%"
+          >
+            Cerrar y ver historial
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container"></div>
+    <script th:src="@{/js/bloodbank.js}"></script>
+    <script>
+      let allDonaciones = [];
+      let todosDonantes = [];
+
+      /* ══════════════════════════════════════
+   CARGA
+══════════════════════════════════════ */
+      async function loadDonaciones() {
+        const list = document.getElementById("donacionesList");
+        list.innerHTML =
+          '<div class="loading-state"><div class="spin">⭮</div><p>Cargando...</p></div>';
+        try {
+          allDonaciones = await apiFetch("/api/donaciones");
+          if (!Array.isArray(allDonaciones)) allDonaciones = [];
+
+          // Stats
+          setText("dstat-total", allDonaciones.length);
+          const totalMl = allDonaciones.reduce(
+            (s, d) => s + (d.cantidadMl || 0),
+            0,
+          );
+          setText("dstat-ml", totalMl.toLocaleString("es-CO"));
+          if (allDonaciones.length > 0) {
+            const ultima = allDonaciones[allDonaciones.length - 1];
+            const fecha = ultima.fechaDonacion
+              ? new Date(ultima.fechaDonacion).toLocaleDateString("es-CO", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })
+              : "—";
+            setText("dstat-ultima", fecha);
+          }
+
+          renderDonaciones(allDonaciones);
+        } catch (e) {
+          list.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><p>Error al cargar donaciones</p></div>`;
+        }
+      }
+
+      function renderDonaciones(lista) {
+        const list = document.getElementById("donacionesList");
+        if (!lista || lista.length === 0) {
+          list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">💉</div>
+        <p>No hay donaciones registradas aún</p>
+        <button class="btn btn-primary" style="margin-top:16px" onclick="openModal('modalDonacion')">+ Primera donación</button>
+      </div>`;
+          return;
+        }
+        list.innerHTML = [...lista]
+          .reverse()
+          .map((d) => {
+            const fecha = d.fechaDonacion
+              ? new Date(d.fechaDonacion).toLocaleDateString("es-CO", {
+                  day: "2-digit",
+                  month: "long",
+                  year: "numeric",
+                })
+              : "—";
+            return `
+    <div class="donation-row">
+      <div style="width:40px;height:40px;border-radius:50%;background:var(--primary-dim);
+                  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🩸</div>
+      <div class="donation-code">${d.codigoDonacion || "—"}</div>
+      <div class="donation-info">
+        <div class="d-name">${d.nombreDonante || `Donante #${d.idDonante}`}</div>
+        <div class="d-date">📅 ${fecha}</div>
+      </div>
+      ${d.observaciones ? `<div style="flex:1;font-size:12px;color:var(--muted);font-style:italic">"${d.observaciones}"</div>` : '<div style="flex:1"></div>'}
+      <div class="donation-ml">${d.cantidadMl || "—"}<br><span>ml</span></div>
+    </div>`;
+          })
+          .join("");
+      }
+
+      function filterDonaciones() {
+        const q = document.getElementById("searchDon").value.toLowerCase();
+        const f = !q
+          ? allDonaciones
+          : allDonaciones.filter(
+              (d) =>
+                (d.codigoDonacion || "").toLowerCase().includes(q) ||
+                (d.nombreDonante || "").toLowerCase().includes(q),
+            );
+        renderDonaciones(f);
+      }
+
+      /* ══════════════════════════════════════
+   BÚSQUEDA DE DONANTE
+══════════════════════════════════════ */
+      let searchTimeout;
+      async function buscarDonante() {
+        clearTimeout(searchTimeout);
+        const q = document.getElementById("don-buscar").value.trim();
+        const res = document.getElementById("donResultados");
+        if (q.length < 2) {
+          res.style.display = "none";
+          return;
+        }
+        searchTimeout = setTimeout(async () => {
+          try {
+            if (todosDonantes.length === 0)
+              todosDonantes = await apiFetch("/api/donantes");
+            const filtrados = todosDonantes
+              .filter(
+                (d) =>
+                  `${d.nombres} ${d.apellidos}`
+                    .toLowerCase()
+                    .includes(q.toLowerCase()) ||
+                  (d.documento || "").includes(q),
+              )
+              .slice(0, 8);
+            if (filtrados.length === 0) {
+              res.style.display = "block";
+              res.innerHTML =
+                '<div style="padding:12px 14px;font-size:13px;color:var(--muted)">Sin resultados</div>';
+              return;
+            }
+            res.style.display = "block";
+            res.innerHTML = filtrados
+              .map((d) => {
+                const cons = d.aceptaConsentimiento && d.firmaConsentimiento;
+                return `
+        <div onclick="seleccionarDonante(${JSON.stringify(d).replace(/"/g, "&quot;")})"
+             style="padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--border-soft);
+                    display:flex;justify-content:space-between;align-items:center;
+                    transition:.15s" onmouseover="this.style.background='var(--primary-pale)'"
+                    onmouseout="this.style.background=''">
+          <div>
+            <div style="font-size:13px;font-weight:700">${d.nombres} ${d.apellidos}</div>
+            <div style="font-size:11px;color:var(--muted)">Doc: ${d.documento} · ${d.tipoSangre} · ${d.peso}kg</div>
+          </div>
+          <span class="badge ${cons ? "badge-ok" : "badge-warn"}" style="font-size:10px">
+            ${cons ? "✓ Apto" : "⚠ Sin firma"}
+          </span>
+        </div>`;
+              })
+              .join("");
+          } catch (e) {
+            res.style.display = "none";
+          }
+        }, 300);
+      }
+
+      function seleccionarDonante(d) {
+        document.getElementById("don-idDonante").value = d.idDonante;
+        document.getElementById("don-buscar").style.display = "none";
+        document.getElementById("donResultados").style.display = "none";
+        const sel = document.getElementById("donSeleccionado");
+        sel.style.display = "block";
+        document.getElementById("donNombreSelected").textContent =
+          `${d.nombres} ${d.apellidos}`;
+        document.getElementById("donInfoSelected").textContent =
+          `Doc: ${d.documento} · Tipo: ${d.tipoSangre} · Peso: ${d.peso} kg`;
+      }
+
+      function deseleccionarDonante() {
+        document.getElementById("don-idDonante").value = "";
+        document.getElementById("don-buscar").value = "";
+        document.getElementById("don-buscar").style.display = "";
+        document.getElementById("donSeleccionado").style.display = "none";
+        document.getElementById("donResultados").style.display = "none";
+      }
+
+      /* ══════════════════════════════════════
+   REGISTRAR DONACIÓN
+══════════════════════════════════════ */
+      async function registrarDonacion() {
+        // Limpiar errores
+        document.querySelectorAll(".field-error").forEach((e) => {
+          e.style.display = "none";
+          e.textContent = "";
+        });
+        document
+          .querySelectorAll(".form-control.invalid")
+          .forEach((e) => e.classList.remove("invalid"));
+
+        const idDonante = parseInt(
+          document.getElementById("don-idDonante").value,
+        );
+        const cantidadMl = parseInt(
+          document.getElementById("don-cantidadMl").value,
+        );
+        const observaciones = document
+          .getElementById("don-observaciones")
+          .value.trim();
+
+        let valid = true;
+        if (!idDonante) {
+          const e = document.getElementById("e-don-donante");
+          e.textContent = "⚠ Debes seleccionar un donante";
+          e.style.display = "block";
+          valid = false;
+        }
+        if (!cantidadMl || cantidadMl < 100 || cantidadMl > 550) {
+          const ctrl = document.getElementById("don-cantidadMl");
+          const e = document.getElementById("e-don-cantidadMl");
+          ctrl.classList.add("invalid");
+          e.textContent = "⚠ La cantidad debe estar entre 100 y 550 ml";
+          e.style.display = "block";
+          valid = false;
+        }
+        if (!valid) {
+          toast(
+            "error",
+            "Formulario incompleto",
+            "Corrige los campos marcados.",
+          );
+          return;
+        }
+
+        const btn = document.getElementById("btnRegistrarDon");
+        btn.disabled = true;
+        btn.textContent = "⏳ Validando...";
+
+        try {
+          const res = await fetch("/api/donaciones", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idDonante, cantidadMl, observaciones }),
+          });
+          const data = await res.json();
+
+          if (res.ok) {
+            closeModal("modalDonacion");
+            resetDonForm();
+            // Modal de éxito
+            document.getElementById("exito-codigo").textContent =
+              data.codigoDonacion || "—";
+            document.getElementById("exito-detalles").innerHTML = `
+        Donante: <strong>${data.nombreDonante || "#" + data.idDonante}</strong><br>
+        Cantidad: <strong>${data.cantidadMl} ml</strong><br>
+        Fecha: <strong>${data.fechaDonacion ? new Date(data.fechaDonacion).toLocaleDateString("es-CO") : "Hoy"}</strong>
+      `;
+            openModal("modalDonExito");
+            loadDonaciones();
+          } else {
+            // Manejo rico de errores médicos
+            const icon = res.status === 422 ? "🛡️" : "❌";
+            if (data.campos) {
+              Object.entries(data.campos).forEach(([f, m]) => {
+                const ctrl = document.getElementById("don-" + f);
+                const err = document.getElementById("e-don-" + f);
+                if (ctrl) ctrl.classList.add("invalid");
+                if (err) {
+                  err.textContent = "⚠ " + m;
+                  err.style.display = "block";
+                }
+              });
+              toast(
+                "error",
+                "Errores de validación",
+                "Revisa los campos marcados en rojo.",
+              );
+            } else {
+              toast(
+                "error",
+                icon + " " + (data.error || "Error"),
+                data.mensaje || "Error al registrar la donación.",
+              );
+            }
+          }
+        } catch (e) {
+          toast(
+            "error",
+            "Error de conexión",
+            "Verifica que el servidor esté activo.",
+          );
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "💉 Registrar Donación";
+        }
+      }
+
+      function resetDonForm() {
+        document.getElementById("don-cantidadMl").value = "";
+        document.getElementById("don-observaciones").value = "";
+        deseleccionarDonante();
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add("open");
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+      }
+      document.querySelectorAll(".modal-overlay").forEach((o) =>
+        o.addEventListener("click", (e) => {
+          if (e.target === o) o.classList.remove("open");
+        }),
+      );
+      function setText(id, v) {
+        const e = document.getElementById(id);
+        if (e) e.textContent = v;
+      }
+      /* ══════════════════════════════════════
+   EXPORTAR PDF
+══════════════════════════════════════ */
+      async function exportarPdf() {
+        const btn = document.getElementById("btnExportPdf");
+        const textoOriginal = btn.innerHTML;
+
+        // Estado de carga
+        btn.disabled = true;
+        btn.innerHTML =
+          '<span style="display:flex;align-items:center;gap:6px">⏳ Generando...</span>';
+
+        try {
+          const response = await fetch("/api/donaciones/exportar-pdf", {
+            method: "GET",
+            headers: { Accept: "application/pdf" },
+          });
+
+          if (!response.ok) {
+            if (response.status === 404) {
+              toast(
+                "warning",
+                "Sin datos",
+                "No hay donaciones registradas para exportar.",
+              );
+            } else {
+              throw new Error("Error del servidor: " + response.status);
+            }
+            return;
+          }
+
+          // Descargar el PDF
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download =
+            "historial_donaciones_" +
+            new Date().toISOString().slice(0, 10) +
+            ".pdf";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+
+          toast(
+            "success",
+            "PDF descargado",
+            "El historial se ha exportado correctamente.",
+          );
+        } catch (e) {
+          toast(
+            "error",
+            "Error al exportar",
+            "No se pudo generar el PDF. Intenta de nuevo.",
+          );
+          console.error("Error exportando PDF:", e);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = textoOriginal;
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", loadDonaciones);
+    </script>
+  </body>
+</html>

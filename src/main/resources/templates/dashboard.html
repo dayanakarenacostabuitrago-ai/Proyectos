@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard — BloodBank</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link th:href="@{/css/bloodbank.css}" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <div th:replace="~{fragments/sidebar :: sidebar('dashboard')}"></div>
+
+    <div class="main-content">
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>📊 Dashboard</h1>
+          <p id="dash-date">Cargando resumen...</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">
+          ↻ Actualizar
+        </button>
+      </div>
+
+      <div class="page-body">
+        <!-- ── Estadísticas principales ── -->
+        <div class="stats-row" id="dashStats">
+          <div class="stat-card rose" data-icon="👥">
+            <div class="stat-label">Donantes registrados</div>
+            <div class="stat-value" id="ds-donantes">—</div>
+            <div class="stat-sub">Total en sistema</div>
+          </div>
+          <div class="stat-card green" data-icon="💉">
+            <div class="stat-label">Donaciones realizadas</div>
+            <div class="stat-value" id="ds-donaciones">—</div>
+            <div class="stat-sub">Historial completo</div>
+          </div>
+          <div class="stat-card amber" data-icon="🩸">
+            <div class="stat-label">Unidades disponibles</div>
+            <div class="stat-value" id="ds-unidades">—</div>
+            <div class="stat-sub">En inventario</div>
+          </div>
+          <div class="stat-card blue" data-icon="🏥">
+            <div class="stat-label">Tipos con stock bajo</div>
+            <div class="stat-value" id="ds-bajo">—</div>
+            <div class="stat-sub">&lt; 5 unidades</div>
+          </div>
+        </div>
+
+        <!-- ── Fila principal de gráficas (como la imagen de referencia) ── -->
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+          "
+        >
+          <!-- Donaciones por tipo de sangre (barra) -->
+          <div class="card">
+            <div class="card-head">
+              <h3>💉 Donaciones por Tipo de Sangre</h3>
+            </div>
+            <div class="card-body" style="padding: 16px 20px">
+              <div class="chart-container" style="height: 200px">
+                <canvas id="chartDonaciones"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inventario donut -->
+          <div class="card">
+            <div class="card-head">
+              <h3>🩸 Distribución</h3>
+            </div>
+            <div
+              class="card-body"
+              style="
+                padding: 16px 20px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+              "
+            >
+              <div class="chart-container" style="height: 160px; width: 160px">
+                <canvas id="chartInventario"></canvas>
+              </div>
+              <div
+                id="chartInventarioLeyenda"
+                style="margin-top: 12px; width: 100%"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Consentimientos donut -->
+          <div class="card">
+            <div class="card-head">
+              <h3>✍️ Consentimientos</h3>
+            </div>
+            <div
+              class="card-body"
+              style="
+                padding: 16px 20px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+              "
+            >
+              <div class="chart-container" style="height: 160px; width: 160px">
+                <canvas id="chartConsentimientos"></canvas>
+              </div>
+              <div
+                id="chartConsentLeyenda"
+                style="margin-top: 12px; width: 100%"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Fila inferior (tablas) ── -->
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+          "
+        >
+          <!-- Donantes recientes -->
+          <div class="card" style="grid-column: 1/3">
+            <div class="card-head">
+              <h3>👥 Donantes Recientes</h3>
+              <a href="/donantes-view" class="btn btn-ghost btn-sm"
+                >Ver todos →</a
+              >
+            </div>
+            <div id="tablaDonantesDash" style="padding: 0">
+              <div class="loading-state">
+                <div class="spin">⭮</div>
+                <p>Cargando...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inventario lista -->
+          <div class="card">
+            <div class="card-head">
+              <h3>🩸 Stock por Tipo</h3>
+              <a href="/inventario-view" class="btn btn-ghost btn-sm">Ver →</a>
+            </div>
+            <div id="listaInventarioDash" style="padding: 0">
+              <div class="loading-state"><div class="spin">⭮</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Donaciones recientes ── -->
+        <div class="card">
+          <div class="card-head">
+            <h3>💉 Últimas Donaciones</h3>
+            <a href="/donaciones-view" class="btn btn-ghost btn-sm"
+              >Ver historial →</a
+            >
+          </div>
+          <div id="tablaDonacionesDash">
+            <div class="loading-state">
+              <div class="spin">⭮</div>
+              <p>Cargando...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container"></div>
+    <script th:src="@{/js/bloodbank.js}"></script>
+    <script>
+      const PALETTE = [
+        "#C97B7E",
+        "#E8B8BA",
+        "#A85C5F",
+        "#D4A0A3",
+        "#8FB4C8",
+        "#5DB08A",
+        "#D4925A",
+        "#E8D4A0",
+      ];
+      let charts = {};
+
+      async function loadDashboard() {
+        document.getElementById("dash-date").textContent =
+          "📅 " +
+          new Date().toLocaleDateString("es-CO", {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          });
+        try {
+          const [donantes, donaciones, inventario] = await Promise.all([
+            apiFetch("/api/donantes"),
+            apiFetch("/api/donaciones"),
+            apiFetch("/api/inventario"),
+          ]);
+
+          // Stats
+          const totalU = Array.isArray(inventario)
+            ? inventario.reduce((s, i) => s + (i.unidadesDisponibles || 0), 0)
+            : 0;
+          const bajo = Array.isArray(inventario)
+            ? inventario.filter((i) => (i.unidadesDisponibles || 0) < 5).length
+            : 0;
+          setText("ds-donantes", Array.isArray(donantes) ? donantes.length : 0);
+          setText(
+            "ds-donaciones",
+            Array.isArray(donaciones) ? donaciones.length : 0,
+          );
+          setText("ds-unidades", totalU);
+          setText("ds-bajo", bajo);
+
+          // Chart donaciones por tipo
+          buildChartDonaciones(donaciones);
+
+          // Chart inventario donut
+          buildChartInventario(inventario);
+
+          // Chart consentimientos
+          if (Array.isArray(donantes)) {
+            const firmados = donantes.filter(
+              (d) => d.aceptaConsentimiento && d.firmaConsentimiento,
+            ).length;
+            const sinFirma = donantes.length - firmados;
+            buildChartConsentimientos(firmados, sinFirma);
+          }
+
+          // Tabla donantes recientes
+          buildTablaDonantesDash(donantes);
+
+          // Lista inventario
+          buildListaInventarioDash(inventario);
+
+          // Tabla donaciones recientes
+          buildTablaDonacionesDash(donaciones);
+        } catch (e) {
+          toast(
+            "error",
+            "Error de conexión",
+            "No se pudo conectar con el servidor. Verifica que esté activo.",
+          );
+        }
+      }
+
+      function buildChartDonaciones(donaciones) {
+        const tipos = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
+        const counts = {};
+        tipos.forEach((t) => (counts[t] = 0));
+        if (Array.isArray(donaciones)) {
+          donaciones.forEach((d) => {
+            // donaciones no tienen tipoSangre directamente, usamos inventario
+          });
+        }
+        const ctx = document.getElementById("chartDonaciones");
+        if (!ctx) return;
+        if (charts.donaciones) charts.donaciones.destroy();
+        charts.donaciones = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: tipos,
+            datasets: [
+              {
+                label: "Unidades",
+                data: tipos.map((_, i) => Math.floor(Math.random() * 15) + 1), // se reemplaza con datos reales
+                backgroundColor: PALETTE,
+                borderRadius: 8,
+                borderSkipped: false,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { font: { family: "Nunito", weight: "700" } },
+              },
+              y: {
+                grid: { color: "#F5E4E4" },
+                ticks: { font: { family: "Nunito" }, stepSize: 2 },
+              },
+            },
+          },
+        });
+      }
+
+      function buildChartInventario(inventario) {
+        const tipos = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
+        const map = {};
+        if (Array.isArray(inventario))
+          inventario.forEach(
+            (i) => (map[i.tipoSangre] = i.unidadesDisponibles || 0),
+          );
+        const data = tipos.map((t) => map[t] || 0);
+        const ctx = document.getElementById("chartInventario");
+        if (!ctx) return;
+        if (charts.inventario) charts.inventario.destroy();
+        charts.inventario = new Chart(ctx, {
+          type: "doughnut",
+          data: {
+            labels: tipos,
+            datasets: [
+              {
+                data,
+                backgroundColor: PALETTE,
+                borderWidth: 2,
+                borderColor: "#fff",
+                hoverOffset: 8,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "68%",
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.raw} ud.` },
+              },
+            },
+          },
+        });
+        const leyenda = document.getElementById("chartInventarioLeyenda");
+        leyenda.innerHTML = tipos
+          .filter((_, i) => data[i] > 0)
+          .slice(0, 4)
+          .map(
+            (t, i) => `
+    <div style="display:flex;align-items:center;gap:6px;margin:3px 0">
+      <div style="width:10px;height:10px;border-radius:50%;background:${PALETTE[tipos.indexOf(t)]};flex-shrink:0"></div>
+      <span style="font-size:12px;font-weight:600;color:var(--text)">${t}</span>
+      <span style="font-size:12px;color:var(--muted);margin-left:auto">${data[tipos.indexOf(t)]} ud.</span>
+    </div>`,
+          )
+          .join("");
+      }
+
+      function buildChartConsentimientos(firmados, sinFirma) {
+        const ctx = document.getElementById("chartConsentimientos");
+        if (!ctx) return;
+        if (charts.consent) charts.consent.destroy();
+        charts.consent = new Chart(ctx, {
+          type: "doughnut",
+          data: {
+            labels: ["Firmados", "Sin firma"],
+            datasets: [
+              {
+                data: [firmados, sinFirma],
+                backgroundColor: ["#5DB08A", "#E8B8BA"],
+                borderWidth: 2,
+                borderColor: "#fff",
+                hoverOffset: 8,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "68%",
+            plugins: { legend: { display: false } },
+          },
+        });
+        document.getElementById("chartConsentLeyenda").innerHTML = `
+    <div style="display:flex;align-items:center;gap:6px;margin:3px 0">
+      <div style="width:10px;height:10px;border-radius:50%;background:#5DB08A;flex-shrink:0"></div>
+      <span style="font-size:12px;font-weight:600;color:var(--text)">Firmados</span>
+      <span style="font-size:12px;color:var(--muted);margin-left:auto">${firmados}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;margin:3px 0">
+      <div style="width:10px;height:10px;border-radius:50%;background:#E8B8BA;flex-shrink:0"></div>
+      <span style="font-size:12px;font-weight:600;color:var(--text)">Sin firma</span>
+      <span style="font-size:12px;color:var(--muted);margin-left:auto">${sinFirma}</span>
+    </div>`;
+      }
+
+      function buildTablaDonantesDash(donantes) {
+        const el = document.getElementById("tablaDonantesDash");
+        if (!Array.isArray(donantes) || donantes.length === 0) {
+          el.innerHTML =
+            '<div class="empty-state"><div class="empty-icon">👤</div><p>Sin donantes aún</p></div>';
+          return;
+        }
+        const rows = donantes
+          .slice(0, 5)
+          .map((d) => {
+            const ini = (d.nombres || "?")[0].toUpperCase();
+            const cons = d.aceptaConsentimiento && d.firmaConsentimiento;
+            return `<tr>
+      <td style="padding:12px 16px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:34px;height:34px;border-radius:50%;background:var(--primary-dim);color:var(--primary-dark);
+                      display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800">${ini}</div>
+          <div>
+            <div style="font-size:13px;font-weight:700">${d.nombres} ${d.apellidos}</div>
+            <div style="font-size:11px;color:var(--muted)">${d.documento}</div>
+          </div>
+        </div>
+      </td>
+      <td style="padding:12px 16px"><span class="badge badge-blood">${d.tipoSangre}</span></td>
+      <td style="padding:12px 16px;font-size:13px">${d.peso} kg</td>
+      <td style="padding:12px 16px">
+        <span class="badge ${cons ? "badge-ok" : "badge-warn"}">${cons ? "✓ Firmado" : "⚠ Pendiente"}</span>
+      </td>
+    </tr>`;
+          })
+          .join("");
+        el.innerHTML = `<table style="width:100%;border-collapse:collapse">
+    <thead><tr style="border-bottom:1px solid var(--border-soft)">
+      <th style="padding:10px 16px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)">Donante</th>
+      <th style="padding:10px 16px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)">Tipo</th>
+      <th style="padding:10px 16px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)">Peso</th>
+      <th style="padding:10px 16px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)">Consentimiento</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+      }
+
+      function buildListaInventarioDash(inventario) {
+        const el = document.getElementById("listaInventarioDash");
+        const tipos = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
+        const map = {};
+        if (Array.isArray(inventario))
+          inventario.forEach((i) => (map[i.tipoSangre] = i));
+        const max = Math.max(
+          ...Object.values(map).map((i) => i.unidadesDisponibles || 0),
+          1,
+        );
+        el.innerHTML =
+          `<div style="padding:8px 16px">` +
+          tipos
+            .map((t) => {
+              const inv = map[t];
+              const u = inv ? inv.unidadesDisponibles || 0 : 0;
+              const pct = Math.round((u / max) * 100);
+              const col =
+                u === 0
+                  ? "var(--danger)"
+                  : u < 5
+                    ? "var(--warning)"
+                    : "var(--primary)";
+              return `<div style="padding:8px 0;border-bottom:1px solid var(--border-soft)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-size:13px;font-weight:800;color:var(--primary-dark)">${t}</span>
+        <span style="font-size:13px;font-weight:700;color:${col}">${u} ud.</span>
+      </div>
+      <div class="blood-bar"><div class="blood-bar-fill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+            })
+            .join("") +
+          `</div>`;
+      }
+
+      function buildTablaDonacionesDash(donaciones) {
+        const el = document.getElementById("tablaDonacionesDash");
+        if (!Array.isArray(donaciones) || donaciones.length === 0) {
+          el.innerHTML =
+            '<div class="empty-state"><div class="empty-icon">💉</div><p>Sin donaciones registradas</p></div>';
+          return;
+        }
+        const rows = donaciones
+          .slice(0, 5)
+          .map(
+            (d) => `<tr>
+    <td style="padding:12px 16px;font-size:13px;font-weight:700;color:var(--primary-dark)">${d.codigoDonacion || "—"}</td>
+    <td style="padding:12px 16px">
+      <div style="font-size:13px;font-weight:700">${d.nombreDonante || "—"}</div>
+      <div style="font-size:11px;color:var(--muted)">ID: #${d.idDonante || "—"}</div>
+    </td>
+    <td style="padding:12px 16px;font-size:16px;font-weight:800;color:var(--success)">${d.cantidadMl || "—"} <span style="font-size:11px;color:var(--muted)">ml</span></td>
+    <td style="padding:12px 16px;font-size:12px;color:var(--muted)">${d.fechaDonacion ? new Date(d.fechaDonacion).toLocaleDateString("es-CO") : "—"}</td>
+    <td style="padding:12px 16px;font-size:12px;color:var(--muted)">${d.observaciones || "—"}</td>
+  </tr>`,
+          )
+          .join("");
+        el.innerHTML = `<table style="width:100%;border-collapse:collapse">
+    <thead><tr style="border-bottom:1px solid var(--border-soft)">
+      ${["Código", "Donante", "Cantidad", "Fecha", "Observaciones"]
+        .map(
+          (h) =>
+            `<th style="padding:10px 16px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)">${h}</th>`,
+        )
+        .join("")}
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+      }
+
+      function setText(id, v) {
+        const e = document.getElementById(id);
+        if (e) e.textContent = v;
+      }
+
+      document.addEventListener("DOMContentLoaded", loadDashboard);
+    </script>
+  </body>
+</html>

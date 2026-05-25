@@ -1,0 +1,1470 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Donantes — BloodBank</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link th:href="@{/css/bloodbank.css}" rel="stylesheet" />
+  </head>
+  <body>
+    <div th:replace="~{fragments/sidebar :: sidebar('donantes')}"></div>
+
+    <div class="main-content">
+      <div class="page-head">
+        <div class="page-head-text">
+          <h1>👥 Donantes</h1>
+          <p>Registro y gestión de donantes con firma de consentimiento</p>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <input
+            type="text"
+            id="searchInput"
+            class="form-control"
+            style="width: 220px; padding: 9px 14px"
+            placeholder="🔍 Buscar por nombre o doc..."
+            oninput="filterDonantes()"
+          />
+          <button class="btn btn-primary" onclick="openModal('modalDonante')">
+            + Nuevo Donante
+          </button>
+        </div>
+      </div>
+
+      <div class="page-body">
+        <div
+          style="
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            align-items: center;
+          "
+        >
+          <span
+            style="
+              font-size: 12px;
+              font-weight: 700;
+              color: var(--muted);
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+            "
+            >Filtrar:</span
+          >
+          <button
+            class="btn btn-ghost btn-sm tipo-btn active"
+            data-tipo="ALL"
+            onclick="filterByTipo('ALL', this)"
+          >
+            Todos
+          </button>
+          <button
+            th:each="t : ${ {'O+','O-','A+','A-','B+','B-','AB+','AB-'} }"
+            class="btn btn-ghost btn-sm tipo-btn"
+            th:data-tipo="${t}"
+            th:text="${t}"
+            onclick="filterByTipo(this.dataset.tipo, this)"
+          >
+            O+
+          </button>
+        </div>
+
+        <div id="donantesGrid" class="donor-grid">
+          <div class="loading-state" style="grid-column: 1/-1">
+            <div class="spin">⭮</div>
+            <p>Cargando donantes...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════ MODAL — NUEVO DONANTE ════════════════ -->
+    <div class="modal-overlay" id="modalDonante">
+      <div class="modal-box" style="max-width: 780px">
+        <div class="modal-head">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <div
+              style="
+                width: 38px;
+                height: 38px;
+                border-radius: 10px;
+                background: var(--primary-dim);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 18px;
+              "
+            >
+              👤
+            </div>
+            <div>
+              <h2>Registrar Nuevo Donante</h2>
+              <p style="font-size: 12px; color: var(--muted); margin-top: 1px">
+                Complete todos los campos obligatorios (*)
+              </p>
+            </div>
+          </div>
+          <button class="btn-close" onclick="closeModal('modalDonante')">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <p
+            style="
+              font-size: 13px;
+              font-weight: 800;
+              text-transform: uppercase;
+              letter-spacing: 0.6px;
+              color: var(--primary-dark);
+              margin-bottom: 14px;
+            "
+          >
+            📋 Datos Personales
+          </p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Nombres *</label>
+              <input
+                id="f-nombres"
+                class="form-control"
+                placeholder="Ej: Juan Carlos"
+              />
+              <span class="field-error" id="e-nombres"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Apellidos *</label>
+              <input
+                id="f-apellidos"
+                class="form-control"
+                placeholder="Ej: Rodríguez Gómez"
+              />
+              <span class="field-error" id="e-apellidos"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Número de Documento *</label>
+              <input
+                id="f-documento"
+                class="form-control"
+                placeholder="Cédula o pasaporte"
+              />
+              <span class="field-error" id="e-documento"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Fecha de Nacimiento *</label>
+              <input id="f-fechaNacimiento" type="date" class="form-control" />
+              <span class="field-error" id="e-fechaNacimiento"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tipo de Sangre *</label>
+              <select id="f-tipoSangre" class="form-control">
+                <option value="">— Seleccionar tipo —</option>
+                <option>O+</option>
+                <option>O-</option>
+                <option>A+</option>
+                <option>A-</option>
+                <option>B+</option>
+                <option>B-</option>
+                <option>AB+</option>
+                <option>AB-</option>
+              </select>
+              <span class="field-error" id="e-tipoSangre"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Peso (kg) *</label>
+              <input
+                id="f-peso"
+                type="number"
+                step="0.1"
+                min="1"
+                class="form-control"
+                placeholder="Mínimo 50 kg para donar"
+              />
+              <span class="field-error" id="e-peso"></span>
+            </div>
+          </div>
+
+          <p
+            style="
+              font-size: 13px;
+              font-weight: 800;
+              text-transform: uppercase;
+              letter-spacing: 0.6px;
+              color: var(--primary-dark);
+              margin: 20px 0 14px;
+            "
+          >
+            📞 Información de Contacto
+          </p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Teléfono</label>
+              <input
+                id="f-telefono"
+                class="form-control"
+                placeholder="Ej: 3001234567"
+              />
+              <span class="field-error" id="e-telefono"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Correo Electrónico</label>
+              <input
+                id="f-correo"
+                type="email"
+                class="form-control"
+                placeholder="correo@ejemplo.com"
+              />
+              <span class="field-error" id="e-correo"></span>
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Dirección</label>
+              <input
+                id="f-direccion"
+                class="form-control"
+                placeholder="Dirección completa de residencia"
+              />
+              <span class="field-error" id="e-direccion"></span>
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Fecha Última Donación</label>
+              <input
+                id="f-fechaUltimaDonacion"
+                type="date"
+                class="form-control"
+              />
+              <p class="form-hint">
+                Dejar vacío si es la primera donación. El sistema validará que
+                hayan pasado al menos 3 meses.
+              </p>
+            </div>
+          </div>
+
+          <p
+            style="
+              font-size: 13px;
+              font-weight: 800;
+              text-transform: uppercase;
+              letter-spacing: 0.6px;
+              color: var(--primary-dark);
+              margin: 20px 0 14px;
+            "
+          >
+            📜 Consentimiento Informado *
+          </p>
+          <div class="consent-block" style="margin-bottom: 16px">
+            <input type="checkbox" id="f-aceptaConsentimiento" />
+            <label for="f-aceptaConsentimiento">
+              <strong
+                >Acepto el consentimiento informado y autorizo la recolección y
+                uso de mis datos</strong
+              >
+              para el proceso de donación de sangre, de acuerdo con la Ley 1581
+              de 2012 de protección de datos. Confirmo que tengo más de 18 años,
+              peso más de 50 kg y que la información proporcionada es veraz y
+              completa. Entiendo que no podré donar si han transcurrido menos de
+              3 meses desde mi última donación.
+            </label>
+          </div>
+          <span
+            class="field-error"
+            id="e-consentimiento"
+            style="display: none; margin-bottom: 10px"
+          ></span>
+
+          <p
+            style="
+              font-size: 13px;
+              font-weight: 800;
+              text-transform: uppercase;
+              letter-spacing: 0.6px;
+              color: var(--primary-dark);
+              margin: 20px 0 14px;
+            "
+          >
+            ✍️ Firma Digital de Consentimiento *
+          </p>
+
+          <div style="display: flex; gap: 8px; margin-bottom: 14px">
+            <button
+              type="button"
+              class="btn btn-sm tab-firma active"
+              id="tabDibujar"
+              onclick="cambiarModoFirma('dibujar')"
+              style="
+                border-radius: 20px;
+                padding: 6px 16px;
+                font-size: 12px;
+                font-weight: 600;
+              "
+            >
+              ✏️ Dibujar firma
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm tab-firma"
+              id="tabSubir"
+              onclick="cambiarModoFirma('subir')"
+              style="
+                border-radius: 20px;
+                padding: 6px 16px;
+                font-size: 12px;
+                font-weight: 600;
+              "
+            >
+              📁 Subir imagen
+            </button>
+          </div>
+
+          <div id="panelDibujar">
+            <div class="sig-wrap" id="sigWrap">
+              <p class="sig-label">Firma aquí dentro del recuadro blanco</p>
+              <canvas
+                id="signatureCanvas"
+                width="680"
+                height="180"
+                style="
+                  border-radius: 8px;
+                  max-width: 100%;
+                  display: block;
+                  margin: 0 auto;
+                "
+              ></canvas>
+              <div class="sig-actions">
+                <button
+                  type="button"
+                  class="btn btn-white btn-sm"
+                  onclick="clearSignature()"
+                >
+                  🗑 Limpiar firma
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  onclick="previewSignature()"
+                >
+                  👁 Vista previa
+                </button>
+              </div>
+              <p class="sig-status" id="sigStatus">
+                Usa el mouse o el dedo para firmar en el área blanca
+              </p>
+            </div>
+          </div>
+
+          <div id="panelSubir" style="display: none">
+            <div
+              style="
+                border: 2px dashed var(--border);
+                border-radius: var(--radius-sm);
+                padding: 28px;
+                text-align: center;
+                background: var(--primary-pale);
+                transition: all 0.2s;
+              "
+              id="dropZoneFirma"
+              ondragover="
+                event.preventDefault();
+                this.style.borderColor = 'var(--primary)';
+              "
+              ondragleave="this.style.borderColor = 'var(--border)'"
+              ondrop="manejarDropFirma(event)"
+            >
+              <div style="font-size: 36px; margin-bottom: 10px">🖼️</div>
+              <p
+                style="
+                  font-size: 13px;
+                  color: var(--muted);
+                  margin-bottom: 4px;
+                  font-weight: 500;
+                "
+              >
+                Arrastra una imagen aquí
+              </p>
+              <p
+                style="
+                  font-size: 11px;
+                  color: var(--muted);
+                  margin-bottom: 14px;
+                "
+              >
+                o haz clic para seleccionar desde tu dispositivo
+              </p>
+              <input
+                type="file"
+                id="inputFirmaFile"
+                accept="image/png,image/jpeg,image/jpg,image/gif"
+                style="display: none"
+                onchange="procesarArchivoFirma(this.files[0])"
+              />
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                onclick="document.getElementById('inputFirmaFile').click()"
+              >
+                📂 Seleccionar archivo
+              </button>
+              <p style="font-size: 10px; color: var(--muted); margin-top: 10px">
+                Formatos: PNG, JPG, GIF • Máximo 2 MB
+              </p>
+            </div>
+
+            <div
+              id="previewImagenSubida"
+              style="
+                display: none;
+                margin-top: 12px;
+                padding: 12px;
+                background: var(--success-bg);
+                border-radius: var(--radius-sm);
+                border: 1.5px solid rgba(93, 176, 138, 0.3);
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                "
+              >
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span style="font-size: 20px">✓</span>
+                  <div>
+                    <div
+                      style="
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: var(--success);
+                      "
+                    >
+                      Imagen cargada
+                    </div>
+                    <div
+                      style="font-size: 11px; color: var(--muted)"
+                      id="nombreArchivoFirma"
+                    >
+                      archivo.png
+                    </div>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 6px">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    onclick="verPreviewImagenFirma()"
+                  >
+                    👁 Ver
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-white btn-sm"
+                    onclick="eliminarImagenFirma()"
+                  >
+                    ✕ Cambiar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <span
+            class="field-error"
+            id="e-firma"
+            style="display: none; margin-top: 8px"
+          ></span>
+        </div>
+
+        <div class="modal-foot">
+          <button class="btn btn-white" onclick="closeModal('modalDonante')">
+            Cancelar
+          </button>
+          <button
+            class="btn btn-primary"
+            id="btnRegistrar"
+            onclick="registrarDonante()"
+          >
+            ✓ Registrar Donante
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════ MODAL — PREVIEW FIRMA ════════════════ -->
+    <div class="modal-overlay" id="modalFirmaPreview">
+      <div class="modal-box" style="max-width: 480px">
+        <div class="modal-head">
+          <h2>Vista previa de la firma</h2>
+          <button class="btn-close" onclick="closeModal('modalFirmaPreview')">
+            ✕
+          </button>
+        </div>
+        <div class="modal-body" style="text-align: center">
+          <img
+            id="firmaPreviewImg"
+            style="
+              max-width: 100%;
+              border: 1.5px solid var(--border);
+              border-radius: var(--radius-sm);
+              background: white;
+            "
+          />
+        </div>
+        <div class="modal-foot">
+          <button
+            class="btn btn-ghost"
+            onclick="closeModal('modalFirmaPreview')"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════ MODAL — EDITAR DONANTE ════════════════ -->
+    <div class="modal-overlay" id="modalEditarDonante">
+      <div class="modal-box" style="max-width: 680px">
+        <div class="modal-head">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <div
+              style="
+                width: 38px;
+                height: 38px;
+                border-radius: 10px;
+                background: var(--primary-dim);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 18px;
+              "
+            >
+              ✏️
+            </div>
+            <div>
+              <h2>Editar Donante</h2>
+              <p style="font-size: 12px; color: var(--muted); margin-top: 1px">
+                Modifica los datos del donante
+              </p>
+            </div>
+          </div>
+          <button class="btn-close" onclick="closeModal('modalEditarDonante')">
+            ✕
+          </button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="edit-id" />
+          <p
+            style="
+              font-size: 13px;
+              font-weight: 800;
+              text-transform: uppercase;
+              letter-spacing: 0.6px;
+              color: var(--primary-dark);
+              margin-bottom: 14px;
+            "
+          >
+            📋 Datos Personales
+          </p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Nombres *</label>
+              <input
+                id="edit-nombres"
+                class="form-control"
+                placeholder="Nombres"
+              />
+              <span class="field-error" id="ee-nombres"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Apellidos *</label>
+              <input
+                id="edit-apellidos"
+                class="form-control"
+                placeholder="Apellidos"
+              />
+              <span class="field-error" id="ee-apellidos"></span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Documento</label>
+              <input
+                id="edit-documento"
+                class="form-control"
+                disabled
+                style="opacity: 0.6; cursor: not-allowed"
+              />
+              <p class="form-hint">El documento no se puede modificar</p>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Fecha de Nacimiento</label>
+              <input
+                id="edit-fechaNacimiento"
+                type="date"
+                class="form-control"
+                disabled
+                style="opacity: 0.6; cursor: not-allowed"
+              />
+              <p class="form-hint">
+                La fecha de nacimiento no se puede modificar
+              </p>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tipo de Sangre</label>
+              <input
+                id="edit-tipoSangre"
+                class="form-control"
+                disabled
+                style="opacity: 0.6; cursor: not-allowed"
+              />
+              <p class="form-hint">El tipo de sangre no se puede modificar</p>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Peso (kg) *</label>
+              <input
+                id="edit-peso"
+                type="number"
+                step="0.1"
+                min="1"
+                class="form-control"
+              />
+              <span class="field-error" id="ee-peso"></span>
+            </div>
+          </div>
+          <p
+            style="
+              font-size: 13px;
+              font-weight: 800;
+              text-transform: uppercase;
+              letter-spacing: 0.6px;
+              color: var(--primary-dark);
+              margin: 20px 0 14px;
+            "
+          >
+            📞 Contacto
+          </p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Teléfono</label>
+              <input
+                id="edit-telefono"
+                class="form-control"
+                placeholder="Teléfono"
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Correo</label>
+              <input
+                id="edit-correo"
+                type="email"
+                class="form-control"
+                placeholder="correo@ejemplo.com"
+              />
+              <span class="field-error" id="ee-correo"></span>
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Dirección</label>
+              <input
+                id="edit-direccion"
+                class="form-control"
+                placeholder="Dirección"
+              />
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Fecha Última Donación</label>
+              <input
+                id="edit-fechaUltimaDonacion"
+                type="date"
+                class="form-control"
+              />
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button
+            class="btn btn-white"
+            onclick="closeModal('modalEditarDonante')"
+          >
+            Cancelar
+          </button>
+          <button
+            class="btn btn-primary"
+            id="btnActualizar"
+            onclick="guardarEdicion()"
+          >
+            ✓ Guardar Cambios
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════ MODAL — CONFIRMAR ELIMINACIÓN ════════════════ -->
+    <div class="modal-overlay" id="modalConfirmarEliminar">
+      <div class="modal-box" style="max-width: 420px">
+        <div class="modal-head">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <div
+              style="
+                width: 38px;
+                height: 38px;
+                border-radius: 10px;
+                background: var(--danger-bg);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 18px;
+              "
+            >
+              🗑
+            </div>
+            <h2>Eliminar Donante</h2>
+          </div>
+          <button
+            class="btn-close"
+            onclick="closeModal('modalConfirmarEliminar')"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="modal-body" style="text-align: center; padding: 28px 24px">
+          <p style="font-size: 15px; color: var(--text); margin-bottom: 8px">
+            ¿Estás seguro de eliminar a
+          </p>
+          <p
+            style="font-size: 17px; font-weight: 800; color: var(--danger)"
+            id="eliminarNombreLabel"
+          >
+            —
+          </p>
+          <p style="font-size: 13px; color: var(--muted); margin-top: 10px">
+            Esta acción no se puede deshacer. Se eliminarán todos los datos del
+            donante.
+          </p>
+          <input type="hidden" id="eliminarIdDonante" />
+        </div>
+        <div class="modal-foot">
+          <button
+            class="btn btn-white"
+            onclick="closeModal('modalConfirmarEliminar')"
+          >
+            Cancelar
+          </button>
+          <button
+            class="btn btn-danger"
+            id="btnConfirmarEliminar"
+            onclick="ejecutarEliminar()"
+          >
+            🗑 Sí, eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container"></div>
+    <script th:src="@{/js/bloodbank.js}"></script>
+    <script>
+      let allDonantes = [];
+      let tipoFiltro = "ALL";
+      let sigPad = null;
+
+      /* ── CARGA ── */
+      async function loadDonantes() {
+        document.getElementById("donantesGrid").innerHTML =
+          `<div class="loading-state" style="grid-column:1/-1"><div class="spin">⭮</div><p>Cargando donantes...</p></div>`;
+        try {
+          allDonantes = await apiFetch("/api/donantes");
+          if (!Array.isArray(allDonantes)) allDonantes = [];
+          renderDonantes(allDonantes);
+        } catch (e) {
+          document.getElementById("donantesGrid").innerHTML =
+            `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">⚠️</div><p>No se pudo conectar con el servidor</p></div>`;
+        }
+      }
+
+      const BT_COLORS = {
+        "O+": "#E8B4B4",
+        "O-": "#C97B7E",
+        "A+": "#B8D4E8",
+        "A-": "#6B9EC7",
+        "B+": "#B8E4C8",
+        "B-": "#5DB08A",
+        "AB+": "#E8D4A0",
+        "AB-": "#D4925A",
+      };
+
+      /* ── RENDER ── */
+      function renderDonantes(lista) {
+        const grid = document.getElementById("donantesGrid");
+        if (!lista || lista.length === 0) {
+          grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">👤</div><p>No hay donantes que coincidan con el filtro</p><button class="btn btn-primary" style="margin-top:16px" onclick="openModal('modalDonante')">+ Registrar primer donante</button></div>`;
+          return;
+        }
+        grid.innerHTML = lista
+          .map((d) => {
+            const ini = (
+              (d.nombres || "?")[0] + (d.apellidos || "?")[0]
+            ).toUpperCase();
+            const cons = d.aceptaConsentimiento && d.firmaConsentimiento;
+            const col = BT_COLORS[d.tipoSangre] || "var(--primary-light)";
+            const edad = d.fechaNacimiento
+              ? calcularEdad(d.fechaNacimiento)
+              : "—";
+            return `
+    <div class="donor-card" onclick="verDetalleDonante(${d.idDonante})">
+      <div class="donor-card-accent" style="background:${col}"></div>
+      <div class="donor-head">
+        <div class="donor-avatar" style="background:${col}20;color:${col}">${ini}</div>
+        <div style="flex:1;min-width:0">
+          <div class="donor-name">${d.nombres} ${d.apellidos}</div>
+          <div class="donor-doc">Doc: ${d.documento}</div>
+        </div>
+        <span class="badge badge-blood">${d.tipoSangre}</span>
+      </div>
+      <div class="donor-meta">
+        <div class="donor-meta-item"><label>Edad</label><span>${edad} años</span></div>
+        <div class="donor-meta-item"><label>Peso</label><span>${d.peso} kg</span></div>
+        <div class="donor-meta-item"><label>Teléfono</label><span style="font-size:12px">${d.telefono || "—"}</span></div>
+        <div class="donor-meta-item"><label>Última donación</label><span style="font-size:12px">${d.fechaUltimaDonacion || "Nunca"}</span></div>
+      </div>
+      <div class="donor-footer">
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="badge ${cons ? "badge-ok" : "badge-warn"}">${cons ? "✓ Firma registrada" : "⚠ Sin firma"}</span>
+          ${d.firmaConsentimiento ? `<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();verFirma('${d.firmaConsentimiento}','${d.nombres}')">👁 Ver firma</button>` : ""}
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="btn btn-ghost btn-sm" title="Editar donante"
+            onclick="event.stopPropagation();abrirEditar(${d.idDonante})">✏️ Editar</button>
+          <button class="btn btn-danger btn-sm" title="Eliminar donante"
+            onclick="event.stopPropagation();confirmarEliminar(${d.idDonante},'${d.nombres} ${d.apellidos}')">🗑 Eliminar</button>
+        </div>
+      </div>
+    </div>`;
+          })
+          .join("");
+      }
+
+      /* ── FILTROS ── */
+      function filterDonantes() {
+        const q = document.getElementById("searchInput").value.toLowerCase();
+        const lista = allDonantes.filter((d) => {
+          const matchTipo = tipoFiltro === "ALL" || d.tipoSangre === tipoFiltro;
+          const matchQ =
+            !q ||
+            `${d.nombres} ${d.apellidos}`.toLowerCase().includes(q) ||
+            (d.documento || "").toLowerCase().includes(q);
+          return matchTipo && matchQ;
+        });
+        renderDonantes(lista);
+      }
+
+      function filterByTipo(tipo, btn) {
+        tipoFiltro = tipo;
+        document
+          .querySelectorAll(".tipo-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        filterDonantes();
+      }
+
+      function calcularEdad(fechaNac) {
+        const hoy = new Date();
+        const nac = new Date(fechaNac);
+        let edad = hoy.getFullYear() - nac.getFullYear();
+        const m = hoy.getMonth() - nac.getMonth();
+        if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
+        return edad;
+      }
+
+      function verFirma(firma, nombre) {
+        document.getElementById("firmaPreviewImg").src = firma;
+        openModal("modalFirmaPreview");
+      }
+
+      function verDetalleDonante(id) {
+        /* expandir si se desea */
+      }
+
+      /* ── FIRMA DIGITAL ── */
+      function initSignaturePad() {
+        const canvas = document.getElementById("signatureCanvas");
+        if (!canvas) return;
+        sigPad = {
+          canvas,
+          ctx: canvas.getContext("2d"),
+          drawing: false,
+          empty: true,
+          init() {
+            this.ctx.strokeStyle = "#2E1A1A";
+            this.ctx.lineWidth = 2.2;
+            this.ctx.lineCap = "round";
+            this.ctx.lineJoin = "round";
+            this.canvas.addEventListener("mousedown", (e) => this.start(e));
+            this.canvas.addEventListener("mousemove", (e) => this.move(e));
+            this.canvas.addEventListener("mouseup", () => this.stop());
+            this.canvas.addEventListener("mouseleave", () => this.stop());
+            this.canvas.addEventListener(
+              "touchstart",
+              (e) => {
+                e.preventDefault();
+                this.start(e.touches[0]);
+              },
+              { passive: false },
+            );
+            this.canvas.addEventListener(
+              "touchmove",
+              (e) => {
+                e.preventDefault();
+                this.move(e.touches[0]);
+              },
+              { passive: false },
+            );
+            this.canvas.addEventListener("touchend", () => this.stop());
+          },
+          pos(e) {
+            const r = this.canvas.getBoundingClientRect();
+            return {
+              x: (e.clientX - r.left) * (this.canvas.width / r.width),
+              y: (e.clientY - r.top) * (this.canvas.height / r.height),
+            };
+          },
+          start(e) {
+            this.drawing = true;
+            this.empty = false;
+            const p = this.pos(e);
+            this.ctx.beginPath();
+            this.ctx.moveTo(p.x, p.y);
+            this.canvas.style.borderColor = "var(--primary)";
+            document.getElementById("sigWrap").classList.add("signed");
+            document.getElementById("sigStatus").textContent =
+              "✓ Firma capturada correctamente";
+            document.getElementById("sigStatus").className = "sig-status ready";
+          },
+          move(e) {
+            if (!this.drawing) return;
+            const p = this.pos(e);
+            this.ctx.lineTo(p.x, p.y);
+            this.ctx.stroke();
+          },
+          stop() {
+            this.drawing = false;
+          },
+          clear() {
+            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            this.empty = true;
+            this.canvas.style.borderColor = "";
+            document.getElementById("sigWrap").classList.remove("signed");
+            document.getElementById("sigStatus").textContent =
+              "Usa el mouse o el dedo para firmar en el área blanca";
+            document.getElementById("sigStatus").className = "sig-status";
+          },
+          toDataURL() {
+            return this.empty ? null : this.canvas.toDataURL("image/png");
+          },
+        };
+        sigPad.init();
+      }
+
+      function clearSignature() {
+        if (sigPad) sigPad.clear();
+      }
+      function previewSignature() {
+        if (!sigPad || sigPad.empty) {
+          toast("warning", "Sin firma", "Aún no has firmado en el recuadro.");
+          return;
+        }
+        document.getElementById("firmaPreviewImg").src = sigPad.toDataURL();
+        openModal("modalFirmaPreview");
+      }
+
+      /* ── MODO FIRMA ── */
+      let modoFirmaActual = "dibujar";
+      let imagenFirmaSubida = null;
+
+      function cambiarModoFirma(modo) {
+        modoFirmaActual = modo;
+        const esDibujar = modo === "dibujar";
+        document
+          .getElementById("tabDibujar")
+          .classList.toggle("active", esDibujar);
+        document
+          .getElementById("tabSubir")
+          .classList.toggle("active", !esDibujar);
+        document.getElementById("panelDibujar").style.display = esDibujar
+          ? "block"
+          : "none";
+        document.getElementById("panelSubir").style.display = esDibujar
+          ? "none"
+          : "block";
+        if (esDibujar) {
+          imagenFirmaSubida = null;
+          document.getElementById("previewImagenSubida").style.display = "none";
+        } else {
+          if (sigPad) sigPad.clear();
+        }
+        const err = document.getElementById("e-firma");
+        err.style.display = "none";
+        err.textContent = "";
+      }
+
+      /* ── SUBIR FIRMA ── */
+      function manejarDropFirma(event) {
+        event.preventDefault();
+        const dropZone = document.getElementById("dropZoneFirma");
+        dropZone.style.borderColor = "var(--border)";
+        if (event.dataTransfer.files.length > 0)
+          procesarArchivoFirma(event.dataTransfer.files[0]);
+      }
+
+      function procesarArchivoFirma(file) {
+        if (!file) return;
+        if (
+          !["image/png", "image/jpeg", "image/jpg", "image/gif"].includes(
+            file.type,
+          )
+        ) {
+          toast(
+            "error",
+            "Formato no válido",
+            "Solo se permiten imágenes PNG, JPG o GIF.",
+          );
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          toast(
+            "error",
+            "Archivo muy grande",
+            "La imagen debe pesar menos de 2 MB.",
+          );
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onload = function () {
+            const maxWidth = 800;
+            let w = img.width,
+              h = img.height;
+            if (w > maxWidth) {
+              h = (h * maxWidth) / w;
+              w = maxWidth;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            imagenFirmaSubida = canvas.toDataURL("image/png");
+            document.getElementById("nombreArchivoFirma").textContent =
+              file.name;
+            document.getElementById("previewImagenSubida").style.display =
+              "block";
+            toast(
+              "success",
+              "Imagen cargada",
+              "La firma se ha cargado correctamente.",
+            );
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function verPreviewImagenFirma() {
+        if (imagenFirmaSubida) {
+          document.getElementById("firmaPreviewImg").src = imagenFirmaSubida;
+          openModal("modalFirmaPreview");
+        }
+      }
+      function eliminarImagenFirma() {
+        imagenFirmaSubida = null;
+        document.getElementById("previewImagenSubida").style.display = "none";
+        document.getElementById("inputFirmaFile").value = "";
+      }
+
+      /* ── REGISTRO ── */
+      async function registrarDonante() {
+        clearErrors();
+        const nombres = v("f-nombres"),
+          apellidos = v("f-apellidos"),
+          documento = v("f-documento");
+        const fechaNacimiento = v("f-fechaNacimiento"),
+          tipoSangre = v("f-tipoSangre");
+        const peso = parseFloat(v("f-peso") || "0");
+        const telefono = v("f-telefono"),
+          correo = v("f-correo"),
+          direccion = v("f-direccion");
+        const fechaUltimaDonacion = v("f-fechaUltimaDonacion") || null;
+        const aceptaConsentimiento = document.getElementById(
+          "f-aceptaConsentimiento",
+        ).checked;
+        let firma =
+          modoFirmaActual === "dibujar"
+            ? sigPad
+              ? sigPad.toDataURL()
+              : null
+            : imagenFirmaSubida;
+
+        let valid = true;
+        if (!nombres) {
+          setError("nombres", "El nombre es obligatorio");
+          valid = false;
+        }
+        if (!apellidos) {
+          setError("apellidos", "Los apellidos son obligatorios");
+          valid = false;
+        }
+        if (!documento) {
+          setError("documento", "El documento es obligatorio");
+          valid = false;
+        }
+        if (!fechaNacimiento) {
+          setError("fechaNacimiento", "La fecha de nacimiento es obligatoria");
+          valid = false;
+        }
+        if (!tipoSangre) {
+          setError("tipoSangre", "Selecciona el tipo de sangre");
+          valid = false;
+        }
+        if (!peso || peso <= 0) {
+          setError("peso", "El peso es obligatorio y debe ser positivo");
+          valid = false;
+        }
+        if (!aceptaConsentimiento) {
+          const el = document.getElementById("e-consentimiento");
+          el.textContent =
+            "⚠ Debes aceptar el consentimiento informado para continuar";
+          el.style.display = "block";
+          valid = false;
+        }
+        if (!firma) {
+          const el = document.getElementById("e-firma");
+          el.textContent =
+            "✍️ La firma digital es obligatoria. Firma en el recuadro de arriba.";
+          el.style.display = "block";
+          valid = false;
+        }
+        if (!valid) {
+          toast(
+            "error",
+            "Formulario incompleto",
+            "Corrige los campos marcados en rojo para continuar.",
+          );
+          return;
+        }
+
+        const btn = document.getElementById("btnRegistrar");
+        btn.disabled = true;
+        btn.textContent = "⏳ Registrando...";
+
+        try {
+          const res = await fetch("/api/donantes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              nombres,
+              apellidos,
+              documento,
+              fechaNacimiento,
+              tipoSangre,
+              peso,
+              telefono,
+              correo,
+              direccion,
+              fechaUltimaDonacion,
+              aceptaConsentimiento,
+              firmaConsentimiento: firma,
+            }),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            closeModal("modalDonante");
+            resetForm();
+            await loadDonantes();
+            toast(
+              "success",
+              "¡Donante registrado!",
+              `${data.nombres} ${data.apellidos} fue registrado exitosamente (ID: #${data.idDonante})`,
+            );
+          } else {
+            handleApiError(data);
+          }
+        } catch (e) {
+          toast(
+            "error",
+            "Error de conexión",
+            "No se pudo conectar con el servidor. Verifica que esté activo.",
+          );
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "✓ Registrar Donante";
+        }
+      }
+
+      function handleApiError(data) {
+        if (data.campos) {
+          Object.entries(data.campos).forEach(([campo, msg]) =>
+            setError(campo, msg),
+          );
+          toast(
+            "error",
+            "Errores de validación",
+            "Revisa los campos marcados en rojo.",
+          );
+        } else if (data.mensaje) {
+          toast("error", data.error || "Error", data.mensaje);
+        } else {
+          toast("error", "Error", "Ocurrió un error al registrar el donante.");
+        }
+      }
+
+      function resetForm() {
+        [
+          "f-nombres",
+          "f-apellidos",
+          "f-documento",
+          "f-fechaNacimiento",
+          "f-tipoSangre",
+          "f-peso",
+          "f-telefono",
+          "f-correo",
+          "f-direccion",
+          "f-fechaUltimaDonacion",
+        ].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
+        document.getElementById("f-aceptaConsentimiento").checked = false;
+        if (sigPad) sigPad.clear();
+        imagenFirmaSubida = null;
+        document.getElementById("previewImagenSubida").style.display = "none";
+        document.getElementById("inputFirmaFile").value = "";
+        cambiarModoFirma("dibujar");
+        clearErrors();
+      }
+
+      function clearErrors() {
+        document.querySelectorAll(".field-error").forEach((el) => {
+          el.style.display = "none";
+          el.textContent = "";
+        });
+        document
+          .querySelectorAll(".form-control.invalid")
+          .forEach((el) => el.classList.remove("invalid"));
+      }
+
+      function setError(campo, msg) {
+        const input = document.getElementById("f-" + campo);
+        const err = document.getElementById("e-" + campo);
+        if (input) input.classList.add("invalid");
+        if (err) {
+          err.textContent = "⚠ " + msg;
+          err.style.display = "block";
+        }
+      }
+
+      function v(id) {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : "";
+      }
+
+      /* ── MODALES ── */
+      function openModal(id) {
+        document.getElementById(id).classList.add("open");
+        if (id === "modalDonante") setTimeout(() => initSignaturePad(), 100);
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+        if (id === "modalDonante") resetForm();
+      }
+      document.querySelectorAll(".modal-overlay").forEach((o) =>
+        o.addEventListener("click", (e) => {
+          if (e.target === o) o.classList.remove("open");
+        }),
+      );
+
+      /* ── EDITAR DONANTE ── */
+      function abrirEditar(id) {
+        const d = allDonantes.find((x) => x.idDonante === id);
+        if (!d) return;
+        document.getElementById("edit-id").value = d.idDonante;
+        document.getElementById("edit-nombres").value = d.nombres || "";
+        document.getElementById("edit-apellidos").value = d.apellidos || "";
+        document.getElementById("edit-documento").value = d.documento || "";
+        document.getElementById("edit-fechaNacimiento").value =
+          d.fechaNacimiento || "";
+        document.getElementById("edit-tipoSangre").value = d.tipoSangre || "";
+        document.getElementById("edit-peso").value = d.peso || "";
+        document.getElementById("edit-telefono").value = d.telefono || "";
+        document.getElementById("edit-correo").value = d.correo || "";
+        document.getElementById("edit-direccion").value = d.direccion || "";
+        document.getElementById("edit-fechaUltimaDonacion").value =
+          d.fechaUltimaDonacion || "";
+        document
+          .querySelectorAll("#modalEditarDonante .field-error")
+          .forEach((el) => {
+            el.textContent = "";
+            el.style.display = "none";
+          });
+        document
+          .querySelectorAll("#modalEditarDonante .form-control")
+          .forEach((el) => el.classList.remove("invalid"));
+        openModal("modalEditarDonante");
+      }
+
+      async function guardarEdicion() {
+        const id = document.getElementById("edit-id").value;
+        const d = allDonantes.find((x) => x.idDonante == id);
+        if (!d) return;
+        const nombres = document.getElementById("edit-nombres").value.trim();
+        const apellidos = document
+          .getElementById("edit-apellidos")
+          .value.trim();
+        const peso = parseFloat(
+          document.getElementById("edit-peso").value || "0",
+        );
+        const telefono = document.getElementById("edit-telefono").value.trim();
+        const correo = document.getElementById("edit-correo").value.trim();
+        const direccion = document
+          .getElementById("edit-direccion")
+          .value.trim();
+        const fechaUltimaDonacion =
+          document.getElementById("edit-fechaUltimaDonacion").value || null;
+
+        let valid = true;
+        if (!nombres) {
+          setEditError("nombres", "El nombre es obligatorio");
+          valid = false;
+        }
+        if (!apellidos) {
+          setEditError("apellidos", "Los apellidos son obligatorios");
+          valid = false;
+        }
+        if (!peso || peso <= 0) {
+          setEditError("peso", "El peso debe ser positivo");
+          valid = false;
+        }
+        if (!valid) {
+          toast(
+            "error",
+            "Formulario incompleto",
+            "Corrige los campos marcados.",
+          );
+          return;
+        }
+
+        const btn = document.getElementById("btnActualizar");
+        btn.disabled = true;
+        btn.textContent = "⏳ Guardando...";
+
+        try {
+          const res = await fetch("/api/donantes/" + id, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              nombres,
+              apellidos,
+              documento: d.documento,
+              fechaNacimiento: d.fechaNacimiento,
+              tipoSangre: d.tipoSangre,
+              peso,
+              telefono,
+              correo,
+              direccion,
+              fechaUltimaDonacion,
+              aceptaConsentimiento: d.aceptaConsentimiento,
+              firmaConsentimiento: d.firmaConsentimiento,
+            }),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            closeModal("modalEditarDonante");
+            await loadDonantes();
+            toast(
+              "success",
+              "¡Donante actualizado!",
+              `${data.nombres} ${data.apellidos} fue actualizado exitosamente.`,
+            );
+          } else {
+            if (data.campos) {
+              Object.entries(data.campos).forEach(([c, m]) =>
+                setEditError(c, m),
+              );
+              toast(
+                "error",
+                "Errores de validación",
+                "Revisa los campos marcados.",
+              );
+            } else {
+              toast(
+                "error",
+                data.error || "Error",
+                data.mensaje || "No se pudo actualizar el donante.",
+              );
+            }
+          }
+        } catch (e) {
+          toast(
+            "error",
+            "Error de conexión",
+            "No se pudo conectar con el servidor.",
+          );
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "✓ Guardar Cambios";
+        }
+      }
+
+      function setEditError(campo, msg) {
+        const input = document.getElementById("edit-" + campo);
+        const err = document.getElementById("ee-" + campo);
+        if (input) input.classList.add("invalid");
+        if (err) {
+          err.textContent = "⚠ " + msg;
+          err.style.display = "block";
+        }
+      }
+
+      /* ── ELIMINAR DONANTE ── */
+      function confirmarEliminar(id, nombre) {
+        document.getElementById("eliminarIdDonante").value = id;
+        document.getElementById("eliminarNombreLabel").textContent = nombre;
+        openModal("modalConfirmarEliminar");
+      }
+
+      async function ejecutarEliminar() {
+        const id = document.getElementById("eliminarIdDonante").value;
+        const btn = document.getElementById("btnConfirmarEliminar");
+        btn.disabled = true;
+        btn.textContent = "⏳ Eliminando...";
+        try {
+          const res = await fetch("/api/donantes/" + id, { method: "DELETE" });
+          if (res.ok || res.status === 204) {
+            closeModal("modalConfirmarEliminar");
+            await loadDonantes();
+            toast(
+              "success",
+              "Donante eliminado",
+              "El donante fue eliminado del sistema.",
+            );
+          } else {
+            const data = await res.json().catch(() => ({}));
+            toast(
+              "error",
+              "Error al eliminar",
+              data.mensaje || "No se pudo eliminar el donante.",
+            );
+          }
+        } catch (e) {
+          toast(
+            "error",
+            "Error de conexión",
+            "No se pudo conectar con el servidor.",
+          );
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "🗑 Sí, eliminar";
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", loadDonantes);
+    </script>
+  </body>
+</html>

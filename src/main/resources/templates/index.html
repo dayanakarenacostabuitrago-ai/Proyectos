@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BloodBank — Donación de Sangre</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --red: #e8312a;
+        --red-dk: #c42920;
+        --ink: #111111;
+        --mid: #333333;
+        --muted: #666666;
+        --light: #999999;
+        --border: #e5e5e5;
+        --bg: #f7f7f7;
+        --white: #ffffff;
+        --sans: "Inter", system-ui, sans-serif;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: var(--sans);
+        background: var(--white);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+      a {
+        text-decoration: none;
+        color: inherit;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+      }
+
+      /* ════════════════════════
+       NAVBAR
+    ════════════════════════ */
+      .nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        height: 52px;
+        background: var(--white);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        padding: 0 28px;
+        gap: 0;
+      }
+      .nav-brand {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        margin-right: 32px;
+        min-width: 110px;
+      }
+      .nav-brand-name {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--ink);
+        letter-spacing: -0.3px;
+        line-height: 1.1;
+      }
+      .nav-brand-sub {
+        font-size: 9.5px;
+        color: var(--muted);
+        font-weight: 400;
+        letter-spacing: 0.1px;
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 0;
+        flex: 1;
+      }
+      .nav-link {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--mid);
+        padding: 6px 13px;
+        border-radius: 5px;
+        transition: color 0.15s;
+        white-space: nowrap;
+      }
+      .nav-link:hover {
+        color: var(--ink);
+      }
+      .nav-link.active {
+        background: var(--ink);
+        color: var(--white);
+        border-radius: 5px;
+        font-weight: 600;
+      }
+      .nav-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-left: auto;
+      }
+      .nav-btn-ghost {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--mid);
+        padding: 7px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        transition: all 0.15s;
+        white-space: nowrap;
+      }
+      .nav-btn-ghost:hover {
+        border-color: #aaa;
+        color: var(--ink);
+      }
+      .nav-btn-red {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--white);
+        background: var(--red);
+        padding: 7px 15px;
+        border-radius: 6px;
+        transition: background 0.15s;
+        white-space: nowrap;
+      }
+      .nav-btn-red:hover {
+        background: var(--red-dk);
+      }
+
+      /* ════════════════════════
+       HERO
+    ════════════════════════ */
+      .hero {
+        margin-top: 52px;
+        position: relative;
+        overflow: hidden;
+        height: 480px;
+        background: #111;
+      }
+      /* hero-bg replaced by inline img */
+      /* Overlay degradado: izquierda muy oscura, derecha con foto visible */
+      .hero-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(
+          100deg,
+          rgba(8, 8, 8, 0.97) 0%,
+          rgba(8, 8, 8, 0.9) 30%,
+          rgba(8, 8, 8, 0.7) 52%,
+          rgba(8, 8, 8, 0.35) 72%,
+          rgba(8, 8, 8, 0.15) 100%
+        );
+      }
+      .hero-inner {
+        position: relative;
+        z-index: 3;
+        height: 100%;
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      /* Badge superior */
+      .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 4px;
+        padding: 5px 12px;
+        font-size: 10.5px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.9);
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        margin-bottom: 22px;
+        width: fit-content;
+        backdrop-filter: blur(6px);
+      }
+      .hero-badge-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--red);
+        animation: blink 1.5s infinite;
+      }
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.25;
+        }
+      }
+      .hero-badge-live {
+        font-size: 9px;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.6);
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 3px;
+        padding: 2px 6px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+      .hero-h1 {
+        font-size: clamp(42px, 5.5vw, 72px);
+        font-weight: 900;
+        color: var(--white);
+        line-height: 1.04;
+        letter-spacing: -2px;
+        max-width: 600px;
+        margin-bottom: 20px;
+      }
+      .hero-p {
+        font-size: 14px;
+        line-height: 1.7;
+        color: rgba(255, 255, 255, 0.72);
+        max-width: 420px;
+        margin-bottom: 30px;
+      }
+      .hero-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 36px;
+      }
+      .hero-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 0;
+        padding: 11px 22px;
+        border-radius: 7px;
+        background: var(--red);
+        color: var(--white);
+        font-size: 13.5px;
+        font-weight: 700;
+        transition: background 0.18s;
+      }
+      .hero-btn-primary:hover {
+        background: var(--red-dk);
+      }
+      .hero-btn-dark {
+        display: inline-flex;
+        align-items: center;
+        gap: 0;
+        padding: 11px 22px;
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.13);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        color: var(--white);
+        font-size: 13.5px;
+        font-weight: 600;
+        backdrop-filter: blur(8px);
+        transition: background 0.18s;
+      }
+      .hero-btn-dark:hover {
+        background: rgba(255, 255, 255, 0.22);
+      }
+      /* Barra inferior hero */
+      .hero-bottom-bar {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      .hb-item {
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.55);
+        font-weight: 400;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .hb-sep {
+        width: 1px;
+        height: 12px;
+        background: rgba(255, 255, 255, 0.2);
+      }
+      /* Barra de progreso roja abajo del hero */
+      .hero-progress-bar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.1);
+        z-index: 3;
+      }
+      .hero-progress-fill {
+        width: 55%;
+        height: 100%;
+        background: var(--red);
+      }
+
+      /* ════════════════════════
+       IMPACTO COMUNITARIO
+    ════════════════════════ */
+      .impact-section {
+        padding: 64px 40px 52px;
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .impact-top {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 48px;
+        align-items: start;
+        margin-bottom: 36px;
+      }
+      .impact-label {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--red);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+      .impact-h2 {
+        font-size: clamp(22px, 2.8vw, 32px);
+        font-weight: 800;
+        color: var(--ink);
+        line-height: 1.15;
+        letter-spacing: -0.5px;
+      }
+      .impact-desc {
+        font-size: 13.5px;
+        line-height: 1.72;
+        color: var(--muted);
+        padding-top: 28px;
+      }
+
+      /* Cards de métricas */
+      .impact-cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr) 240px;
+        gap: 14px;
+        align-items: start;
+      }
+      .met-card {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px 22px 20px;
+        position: relative;
+        overflow: hidden;
+      }
+      .met-card-dot {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #fde8e8;
+        margin-bottom: 20px;
+      }
+      .met-card-num {
+        font-size: 36px;
+        font-weight: 900;
+        color: var(--ink);
+        letter-spacing: -1.5px;
+        line-height: 1;
+        margin-bottom: 6px;
+      }
+      .met-card-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink);
+        margin-bottom: 5px;
+      }
+      .met-card-desc {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+      /* Card roja CTA */
+      .met-card-cta {
+        background: var(--red);
+        border: none;
+        border-radius: 14px;
+        padding: 24px 22px 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 160px;
+      }
+      .cta-card-label {
+        font-size: 9.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        color: rgba(255, 255, 255, 0.7);
+        margin-bottom: 12px;
+      }
+      .cta-card-title {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--white);
+        line-height: 1.3;
+        margin-bottom: 20px;
+      }
+      .cta-card-btn {
+        display: inline-block;
+        background: var(--white);
+        color: var(--red);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 8px 16px;
+        border-radius: 6px;
+        width: fit-content;
+        transition: opacity 0.15s;
+      }
+      .cta-card-btn:hover {
+        opacity: 0.9;
+      }
+
+      /* ════════════════════════
+       PROCESO 4 PASOS
+    ════════════════════════ */
+      .process-section {
+        background: var(--bg);
+        padding: 64px 40px;
+      }
+      .process-inner {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .process-head {
+        text-align: center;
+        margin-bottom: 48px;
+      }
+      .section-label {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--red);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+      }
+      .process-h2 {
+        font-size: clamp(22px, 2.8vw, 32px);
+        font-weight: 800;
+        color: var(--ink);
+        letter-spacing: -0.5px;
+        margin-bottom: 12px;
+      }
+      .process-sub {
+        font-size: 13.5px;
+        color: var(--muted);
+        max-width: 520px;
+        margin: 0 auto;
+        line-height: 1.65;
+      }
+      .process-steps {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+      .p-step {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px 20px 22px;
+        position: relative;
+        transition: box-shadow 0.22s;
+      }
+      .p-step:hover {
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
+      }
+      .p-step-badge {
+        display: inline-block;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: var(--red);
+        background: #fde8e8;
+        padding: 4px 10px;
+        border-radius: 20px;
+        margin-bottom: 16px;
+      }
+      /* Icono círculo top-right */
+      .p-step-icon {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--bg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .p-step-icon svg {
+        width: 16px;
+        height: 16px;
+        stroke: var(--muted);
+        fill: none;
+        stroke-width: 1.8;
+      }
+      .p-step-title {
+        font-size: 14.5px;
+        font-weight: 800;
+        color: var(--ink);
+        margin-bottom: 10px;
+        line-height: 1.2;
+      }
+      .p-step-desc {
+        font-size: 12.5px;
+        color: var(--muted);
+        line-height: 1.65;
+        margin-bottom: 20px;
+      }
+      .p-step-time {
+        font-size: 11px;
+        color: var(--light);
+        font-weight: 500;
+        border-top: 1px solid var(--border);
+        padding-top: 14px;
+      }
+
+      /* ════════════════════════
+       QUIÉN RECIBE TU DONACIÓN
+    ════════════════════════ */
+      .who-section {
+        padding: 64px 40px;
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .who-inner {
+        background: #fdf4f4;
+        border-radius: 20px;
+        display: grid;
+        grid-template-columns: 1fr 420px;
+        overflow: hidden;
+        min-height: 340px;
+      }
+      .who-content {
+        padding: 48px 44px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .who-avatars {
+        display: flex;
+        align-items: center;
+        gap: -4px;
+        margin-bottom: 16px;
+      }
+      .who-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 2px solid var(--white);
+        background: var(--border);
+        overflow: hidden;
+        margin-right: -6px;
+        background-size: cover;
+        background-position: center;
+      }
+      .who-avatar:nth-child(1) {
+        background-color: #d4a0a0;
+      }
+      .who-avatar:nth-child(2) {
+        background-color: #a0b4d4;
+      }
+      .who-avatar:nth-child(3) {
+        background-color: #a0d4b4;
+      }
+      .who-new {
+        margin-left: 14px;
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .who-h2 {
+        font-size: clamp(22px, 2.5vw, 30px);
+        font-weight: 800;
+        color: var(--ink);
+        letter-spacing: -0.4px;
+        line-height: 1.15;
+        margin-bottom: 16px;
+      }
+      .who-p {
+        font-size: 13.5px;
+        color: var(--muted);
+        line-height: 1.7;
+        margin-bottom: 28px;
+        max-width: 380px;
+      }
+      .who-features {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .who-feat {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+      }
+      .who-feat-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--muted);
+        flex-shrink: 0;
+        margin-top: 5px;
+      }
+      .who-feat-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink);
+        margin-bottom: 2px;
+      }
+      .who-feat-desc {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      /* Imagen lado derecho */
+      .who-image {
+        position: relative;
+        overflow: hidden;
+      }
+      .who-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
+      }
+
+      /* ════════════════════════
+       TESTIMONIOS
+    ════════════════════════ */
+      .testimonios-section {
+        padding: 64px 40px 60px;
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .test-head {
+        margin-bottom: 36px;
+      }
+      .test-h2 {
+        font-size: clamp(22px, 2.8vw, 32px);
+        font-weight: 800;
+        color: var(--ink);
+        letter-spacing: -0.5px;
+        margin-top: 10px;
+      }
+      .test-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+      .test-card {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 28px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+      }
+      /* Número grande de fondo */
+      .test-card::before {
+        content: attr(data-num);
+        position: absolute;
+        top: -8px;
+        right: 16px;
+        font-size: 100px;
+        font-weight: 900;
+        color: rgba(0, 0, 0, 0.04);
+        line-height: 1;
+        pointer-events: none;
+        user-select: none;
+      }
+      .test-quote {
+        font-size: 13.5px;
+        color: var(--mid);
+        line-height: 1.72;
+        margin-bottom: 28px;
+        position: relative;
+        z-index: 1;
+      }
+      .test-author {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        position: relative;
+        z-index: 1;
+      }
+      .test-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--border);
+        flex-shrink: 0;
+        overflow: hidden;
+      }
+      .test-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .test-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .test-role {
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+
+      /* ════════════════════════
+       CTA FINAL — OSCURO
+    ════════════════════════ */
+      .cta-section {
+        background: var(--ink);
+        padding: 80px 40px;
+        text-align: center;
+      }
+      .cta-inner {
+        max-width: 640px;
+        margin: 0 auto;
+      }
+      .cta-h2 {
+        font-size: clamp(28px, 4vw, 46px);
+        font-weight: 900;
+        color: var(--white);
+        line-height: 1.1;
+        letter-spacing: -1px;
+        margin-bottom: 16px;
+      }
+      .cta-p {
+        font-size: 13.5px;
+        color: rgba(255, 255, 255, 0.55);
+        line-height: 1.7;
+        max-width: 440px;
+        margin: 0 auto 36px;
+      }
+      .cta-btns {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .cta-btn-red {
+        display: inline-flex;
+        align-items: center;
+        padding: 13px 26px;
+        border-radius: 8px;
+        background: var(--red);
+        color: var(--white);
+        font-size: 14px;
+        font-weight: 700;
+        transition: background 0.18s;
+      }
+      .cta-btn-red:hover {
+        background: var(--red-dk);
+      }
+      .cta-btn-outline {
+        display: inline-flex;
+        align-items: center;
+        padding: 13px 26px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: var(--white);
+        font-size: 14px;
+        font-weight: 600;
+        transition: border-color 0.18s;
+      }
+      .cta-btn-outline:hover {
+        border-color: rgba(255, 255, 255, 0.45);
+      }
+
+      /* ════════════════════════
+       FOOTER
+    ════════════════════════ */
+      footer {
+        background: var(--ink);
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 22px 40px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .ft-copy {
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.35);
+      }
+      .ft-links {
+        display: flex;
+        gap: 22px;
+      }
+      .ft-link {
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.35);
+        transition: color 0.15s;
+      }
+      .ft-link:hover {
+        color: rgba(255, 255, 255, 0.65);
+      }
+
+      /* ════════════════════════
+       REVEAL
+    ════════════════════════ */
+      .rv {
+        opacity: 0;
+        transform: translateY(22px);
+        transition:
+          opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .rv.on {
+        opacity: 1;
+        transform: none;
+      }
+      .d1 {
+        transition-delay: 0.08s;
+      }
+      .d2 {
+        transition-delay: 0.16s;
+      }
+      .d3 {
+        transition-delay: 0.24s;
+      }
+      .d4 {
+        transition-delay: 0.32s;
+      }
+
+      /* ════════════════════════
+       RESPONSIVE
+    ════════════════════════ */
+      @media (max-width: 900px) {
+        .impact-top {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        .impact-cards {
+          grid-template-columns: 1fr 1fr;
+        }
+        .process-steps {
+          grid-template-columns: 1fr 1fr;
+        }
+        .who-inner {
+          grid-template-columns: 1fr;
+        }
+        .who-image {
+          height: 300px;
+        }
+        .test-grid {
+          grid-template-columns: 1fr;
+        }
+        .nav-links {
+          display: none;
+        }
+      }
+      @media (max-width: 600px) {
+        .impact-cards {
+          grid-template-columns: 1fr;
+        }
+        .process-steps {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ══════════ NAVBAR ══════════ -->
+    <nav class="nav">
+      <div class="nav-brand">
+        <span class="nav-brand-name">BloodBank</span>
+        <span class="nav-brand-sub">Donación de Sangre</span>
+      </div>
+      <div class="nav-links">
+        <a href="#inicio" class="nav-link active">Inicio</a>
+        <a href="#impacto" class="nav-link">Nuestro Impacto</a>
+        <a href="#como-donar" class="nav-link">Cómo Donar</a>
+        <a href="#testimonios" class="nav-link">Historias de Vida</a>
+        <a href="#faq" class="nav-link">Preguntas Frecuentes</a>
+      </div>
+      <div class="nav-right">
+        <a href="#contacto" class="nav-btn-ghost">Centros de Donación</a>
+        <a href="/login" class="nav-btn-red">Ingresar</a>
+      </div>
+    </nav>
+
+    <!-- ══════════ HERO ══════════ -->
+    <section class="hero" id="inicio">
+      <!-- Imagen de fondo como <img> para máxima compatibilidad -->
+      <img
+        id="heroBgImg"
+        style="
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: right center;
+          z-index: 0;
+        "
+        src="https://images.unsplash.com/photo-1551601651-2a8555f1a136?w=1800&q=85&auto=format&fit=crop"
+        onerror="
+          this.src =
+            'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=1800&q=85&auto=format&fit=crop';
+          this.onerror = null;
+        "
+        alt=""
+        aria-hidden="true"
+      />
+      <div class="hero-overlay"></div>
+
+      <div class="hero-inner">
+        <div class="hero-badge">
+          <span class="hero-badge-dot"></span>
+          Transmisión de Clínica en Vivo — Enlace Seguro
+          <span class="hero-badge-live">En vivo</span>
+        </div>
+
+        <h1 class="hero-h1">Tu sangre fluye.<br />Su vida continúa.</h1>
+
+        <p class="hero-p">
+          En cada donación hay una historia extraordinaria. Dona hoy en un
+          ambiente cómodo, lleno de calidez humana, con acompañamiento
+          profesional en cada paso.
+        </p>
+
+        <div class="hero-actions">
+          <a href="/login" class="hero-btn-primary"
+            >Regalar vida: Agendar cita</a
+          >
+          <a href="#testimonios" class="hero-btn-dark"
+            >Conocer historias reales</a
+          >
+        </div>
+
+        <div class="hero-bottom-bar">
+          <span class="hb-item">Ambiente de calma</span>
+          <span class="hb-sep"></span>
+          <span class="hb-item">Resolución HD de centro médico</span>
+        </div>
+      </div>
+
+      <div class="hero-progress-bar">
+        <div class="hero-progress-fill"></div>
+      </div>
+    </section>
+
+    <!-- ══════════ IMPACTO COMUNITARIO ══════════ -->
+    <section id="impacto">
+      <div class="impact-section rv">
+        <div class="impact-top">
+          <div>
+            <div class="impact-label">Impacto Comunitario</div>
+            <h2 class="impact-h2">
+              El increíble valor de una<br />sola hora de tu tiempo
+            </h2>
+          </div>
+          <p class="impact-desc">
+            Cada tres segundos, un paciente en un hospital local necesita una
+            transfusión de componentes sanguíneos para sobrevivir o continuar su
+            tratamiento. Tu donación no es un gesto menor: es la diferencia
+            entre la vida y la muerte para alguien real, cercano, que espera
+            hoy.
+          </p>
+        </div>
+
+        <div class="impact-cards">
+          <div class="met-card rv d1">
+            <div class="met-card-dot"></div>
+            <div class="met-card-num">
+              3,450<span style="font-size: 24px; color: #999">+</span>
+            </div>
+            <div class="met-card-title">Vidas Salvadoras</div>
+            <div class="met-card-desc">
+              Pacientes locales que recibieron transfusiones directas este
+              último mes
+            </div>
+          </div>
+          <div class="met-card rv d2">
+            <div class="met-card-dot"></div>
+            <div class="met-card-num">12,000</div>
+            <div class="met-card-title">Donantes Activos</div>
+            <div class="met-card-desc">
+              Nuestra gran familia de voluntarios comprometidos con el prójimo
+            </div>
+          </div>
+          <div class="met-card rv d3">
+            <div class="met-card-dot"></div>
+            <div class="met-card-num">100%</div>
+            <div class="met-card-title">Altruismo Puro</div>
+            <div class="met-card-desc">
+              Donaciones voluntarias no remuneradas para garantizar máxima
+              calidad
+            </div>
+          </div>
+          <div class="met-card-cta rv d4">
+            <div>
+              <div class="cta-card-label">Campaña de la Semana</div>
+              <div class="cta-card-title">
+                Únete al Club de Donantes Frecuentes
+              </div>
+            </div>
+            <a href="/login" class="cta-card-btn">Saber más</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ PROCESO 4 PASOS ══════════ -->
+    <section class="process-section" id="como-donar">
+      <div class="process-inner">
+        <div class="process-head rv">
+          <div class="section-label">Experiencia Confortable</div>
+          <h2 class="process-h2">Tu viaje de donación en 4 sencillos pasos</h2>
+          <p class="process-sub">
+            Nos aseguramos de que te sientas como en casa, brindándote
+            bocadillos nutritivos y un equipo humano dedicado a cuidarte.
+          </p>
+        </div>
+
+        <div class="process-steps">
+          <div class="p-step rv d1">
+            <span class="p-step-badge">Paso 01</span>
+            <div class="p-step-icon">
+              <svg viewBox="0 0 24 24">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+              </svg>
+            </div>
+            <div class="p-step-title">Bienvenida y Registro</div>
+            <div class="p-step-desc">
+              Te recibimos con una sonrisa. Revisamos tus datos y te entregamos
+              material de lectura ligera sobre el proceso.
+            </div>
+            <div class="p-step-time">Duración estimada: 5 min</div>
+          </div>
+          <div class="p-step rv d2">
+            <span class="p-step-badge">Paso 02</span>
+            <div class="p-step-icon">
+              <svg viewBox="0 0 24 24">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+              </svg>
+            </div>
+            <div class="p-step-title">Entrevista Médica Privada</div>
+            <div class="p-step-desc">
+              Un profesional evalúa tus signos vitales y nivel de hemoglobina en
+              un espacio confidencial y ameno.
+            </div>
+            <div class="p-step-time">Duración estimada: 10 min</div>
+          </div>
+          <div class="p-step rv d3">
+            <span class="p-step-badge">Paso 03</span>
+            <div class="p-step-icon">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 2C12 2 6 8 6 13a6 6 0 0 0 12 0c0-5-6-11-6-11z" />
+              </svg>
+            </div>
+            <div class="p-step-title">La Donación</div>
+            <div class="p-step-desc">
+              Te relajas en un sillón reclinable premium mientras donas. El
+              personal te acompaña conversando con total calidez.
+            </div>
+            <div class="p-step-time">Duración estimada: 8-12 min</div>
+          </div>
+          <div class="p-step rv d4">
+            <span class="p-step-badge">Paso 04</span>
+            <div class="p-step-icon">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+                />
+              </svg>
+            </div>
+            <div class="p-step-title">Recuperación con Snacks</div>
+            <div class="p-step-desc">
+              Disfruta de un café, jugos frescos y repostería artesanal mientras
+              descansas antes de seguir con tu día grandioso.
+            </div>
+            <div class="p-step-time">Duración estimada: 15 min</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ QUIÉN RECIBE TU DONACIÓN ══════════ -->
+    <section style="background: var(--white); padding: 0 40px">
+      <div class="who-section" style="padding: 64px 0">
+        <div class="who-inner rv">
+          <div class="who-content">
+            <div class="who-avatars">
+              <div class="who-avatar"></div>
+              <div class="who-avatar"></div>
+              <div class="who-avatar"></div>
+              <span class="who-new">+150 nuevos voluntarios inscritos hoy</span>
+            </div>
+            <h2 class="who-h2">¿Quién recibe<br />tu donación?</h2>
+            <p class="who-p">
+              Tu sangre no va a un laboratorio frío; se destina a niños con
+              tratamientos oncológicos, madres con partos complicados y personas
+              que han sufrido accidentes graves. Una red de esperanza invisible
+              pero sumamente poderosa.
+            </p>
+            <div class="who-features">
+              <div class="who-feat">
+                <div class="who-feat-dot"></div>
+                <div>
+                  <div class="who-feat-title">Seguridad absoluta</div>
+                  <div class="who-feat-desc">
+                    Todos los materiales son estériles, desechables y de un solo
+                    uso.
+                  </div>
+                </div>
+              </div>
+              <div class="who-feat">
+                <div class="who-feat-dot"></div>
+                <div>
+                  <div class="who-feat-title">Recordatorio personalizado</div>
+                  <div class="who-feat-desc">
+                    Te avisamos exactamente cuándo puedes volver a donar y a
+                    quién ayudaste.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="who-image">
+            <img
+              src="https://i.pinimg.com/736x/a3/78/c1/a378c1ed416673eb28f21d8425922f43.jpg"
+              alt="Profesional de la salud"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ TESTIMONIOS ══════════ -->
+    <section id="testimonios" style="background: var(--bg); padding: 0 40px">
+      <div class="testimonios-section" style="padding: 64px 0">
+        <div class="test-head rv">
+          <div class="section-label">Testimonios Reales</div>
+          <h2 class="test-h2">Vidas transformadas gracias a ti</h2>
+        </div>
+        <div class="test-grid">
+          <div class="test-card rv d1" data-num="01">
+            <p class="test-quote">
+              "Gracias a tres donantes voluntarios, pude superar una hemorragia
+              severa durante el parto de mi segundo hijo. Hoy estamos sanos y
+              felices."
+            </p>
+            <div class="test-author">
+              <div class="test-avatar" style="background: #f5d0d0"></div>
+              <div>
+                <div class="test-name">Sofía Menéndez</div>
+                <div class="test-role">Madre y Receptora de Sangre A+</div>
+              </div>
+            </div>
+          </div>
+          <div class="test-card rv d2" data-num="02">
+            <p class="test-quote">
+              "Durante las quimioterapias, recibía plaquetas semanalmente. Los
+              donantes son mis héroes anónimos. Me devolvieron la oportunidad de
+              vivir."
+            </p>
+            <div class="test-author">
+              <div class="test-avatar" style="background: #d0e0f5"></div>
+              <div>
+                <div class="test-name">Mateo Castillo</div>
+                <div class="test-role">Paciente de Leucemia en Remisión</div>
+              </div>
+            </div>
+          </div>
+          <div class="test-card rv d3" data-num="03">
+            <p class="test-quote">
+              "La donación voluntaria no remunerada es el pilar de un sistema de
+              salud seguro. Cada voluntario salva hasta tres vidas en una sola
+              visita."
+            </p>
+            <div class="test-author">
+              <div class="test-avatar" style="background: #d0f5e0"></div>
+              <div>
+                <div class="test-name">Dra. Clara Valenzuela</div>
+                <div class="test-role">Directora de Hematología</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ CTA FINAL ══════════ -->
+    <section class="cta-section">
+      <div class="cta-inner rv">
+        <h2 class="cta-h2">¿Listo para marcar<br />la diferencia hoy mismo?</h2>
+        <p class="cta-p">
+          El agendamiento toma menos de un minuto. Elige el horario y centro
+          médico que mejor se adapte a tu rutina diaria.
+        </p>
+        <div class="cta-btns">
+          <a href="/login" class="cta-btn-red">Reservar Turno Ahora</a>
+          <a href="#contacto" class="cta-btn-outline">Ver Ubicaciones</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ FOOTER ══════════ -->
+    <footer id="contacto">
+      <span class="ft-copy"
+        >© 2025 BloodBank. Hecho con amor para la comunidad de donantes
+        voluntarios.</span
+      >
+      <div class="ft-links">
+        <a href="#" class="ft-link">Términos de Privacidad</a>
+        <a href="#" class="ft-link">Requisitos de Donante</a>
+        <a href="#" class="ft-link">Contacto de Emergencia</a>
+      </div>
+    </footer>
+
+    <script>
+      /* Navbar activo al scroll */
+      const nav = document.querySelector(".nav");
+      window.addEventListener(
+        "scroll",
+        () => {
+          nav.style.boxShadow =
+            scrollY > 10 ? "0 2px 16px rgba(0,0,0,.08)" : "";
+        },
+        { passive: true },
+      );
+
+      /* Reveal al scroll */
+      const ro = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add("on");
+              ro.unobserve(e.target);
+            }
+          });
+        },
+        { threshold: 0.08, rootMargin: "0px 0px -20px 0px" },
+      );
+      document.querySelectorAll(".rv").forEach((el) => ro.observe(el));
+
+      /* Intentar cargar métricas reales */
+      (async () => {
+        const set = (id, v) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = v;
+        };
+        try {
+          const [don, don2, inv] = await Promise.all([
+            fetch("/api/donantes").then((r) => (r.ok ? r.json() : [])),
+            fetch("/api/donaciones").then((r) => (r.ok ? r.json() : [])),
+            fetch("/api/inventario").then((r) => (r.ok ? r.json() : [])),
+          ]);
+        } catch (e) {
+          /* usa datos quemados */
+        }
+      })();
+    </script>
+  </body>
+</html>

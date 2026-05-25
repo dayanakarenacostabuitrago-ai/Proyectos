@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventario — BloodBank</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link th:href="@{/css/bloodbank.css}" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div th:replace="~{fragments/sidebar :: sidebar('inventario')}"></div>
+
+<div class="main-content">
+  <div class="page-head">
+    <div class="page-head-text">
+      <h1>🩸 Inventario de Sangre</h1>
+      <p>Disponibilidad en tiempo real por tipo de sangre</p>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-ghost btn-sm" onclick="loadInventario()">↻ Actualizar</button>
+      <a href="/donaciones-view" class="btn btn-primary">💉 Nueva Donación</a>
+    </div>
+  </div>
+
+  <div class="page-body">
+
+    <!-- Alerta de stock bajo -->
+    <div id="alertaStock" style="display:none;background:var(--warning-bg);border:1.5px solid rgba(212,146,90,.4);
+         border-radius:var(--radius-sm);padding:14px 18px;margin-bottom:20px;
+         display:flex;align-items:center;gap:12px">
+      <span style="font-size:20px">⚠️</span>
+      <div>
+        <div style="font-size:14px;font-weight:700;color:var(--warning)">Stock bajo detectado</div>
+        <div id="alertaStockMsg" style="font-size:13px;color:var(--muted)"></div>
+      </div>
+    </div>
+
+    <!-- Stats resumen -->
+    <div class="stats-row" style="margin-bottom:24px">
+      <div class="stat-card rose" data-icon="🩸">
+        <div class="stat-label">Total unidades</div>
+        <div class="stat-value" id="inv-total">—</div>
+        <div class="stat-sub">En banco</div>
+      </div>
+      <div class="stat-card green" data-icon="✅">
+        <div class="stat-label">Tipos con stock</div>
+        <div class="stat-value" id="inv-conStock">—</div>
+        <div class="stat-sub">De 8 tipos</div>
+      </div>
+      <div class="stat-card amber" data-icon="⚠️">
+        <div class="stat-label">Stock bajo (&lt;5 ud.)</div>
+        <div class="stat-value" id="inv-bajo">—</div>
+        <div class="stat-sub">Requieren atención</div>
+      </div>
+      <div class="stat-card blue" data-icon="💧">
+        <div class="stat-label">Total ml</div>
+        <div class="stat-value" style="font-size:20px" id="inv-ml">—</div>
+        <div class="stat-sub">Mililitros totales</div>
+      </div>
+    </div>
+
+    <!-- Cards de inventario por tipo -->
+    <h2 style="font-size:17px;font-weight:800;margin-bottom:16px">Disponibilidad por Tipo de Sangre</h2>
+    <div class="blood-grid" id="bloodCards">
+      <div class="loading-state" style="grid-column:1/-1">
+        <div class="spin">⭮</div><p>Cargando inventario...</p>
+      </div>
+    </div>
+
+    <!-- Gráfica de barras -->
+    <div class="card" style="margin-top:28px">
+      <div class="card-head">
+        <h3>📊 Comparativa de Stock</h3>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height:260px">
+          <canvas id="chartInv"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de compatibilidad -->
+    <div class="card" style="margin-top:20px">
+      <div class="card-head">
+        <h3>🔄 Tabla de Compatibilidad</h3>
+        <span style="font-size:12px;color:var(--muted)">Quién puede recibir de quién</span>
+      </div>
+      <div class="card-body">
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;min-width:500px">
+            <thead>
+              <tr style="border-bottom:2px solid var(--border)">
+                <th style="padding:10px 14px;text-align:left;font-size:12px;color:var(--muted);font-weight:700">Tipo</th>
+                <th style="padding:10px 14px;text-align:left;font-size:12px;color:var(--muted);font-weight:700">Puede donar a</th>
+                <th style="padding:10px 14px;text-align:left;font-size:12px;color:var(--muted);font-weight:700">Puede recibir de</th>
+                <th style="padding:10px 14px;text-align:left;font-size:12px;color:var(--muted);font-weight:700">Stock actual</th>
+              </tr>
+            </thead>
+            <tbody id="tablaCompatibilidad">
+              <tr><td colspan="4" style="padding:24px;text-align:center;color:var(--muted)">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script th:src="@{/js/bloodbank.js}"></script>
+<script>
+const COMPATIBILIDAD = {
+  'O-':  { dona: ['O-','O+','A-','A+','B-','B+','AB-','AB+'], recibe: ['O-'] },
+  'O+':  { dona: ['O+','A+','B+','AB+'],                       recibe: ['O-','O+'] },
+  'A-':  { dona: ['A-','A+','AB-','AB+'],                      recibe: ['O-','A-'] },
+  'A+':  { dona: ['A+','AB+'],                                  recibe: ['O-','O+','A-','A+'] },
+  'B-':  { dona: ['B-','B+','AB-','AB+'],                      recibe: ['O-','B-'] },
+  'B+':  { dona: ['B+','AB+'],                                  recibe: ['O-','O+','B-','B+'] },
+  'AB-': { dona: ['AB-','AB+'],                                 recibe: ['O-','A-','B-','AB-'] },
+  'AB+': { dona: ['AB+'],                                       recibe: ['O-','O+','A-','A+','B-','B+','AB-','AB+'] }
+};
+
+const TIPOS = ['O+','O-','A+','A-','B+','B-','AB+','AB-'];
+const PALETTE = ['#C97B7E','#A85C5F','#6B9EC7','#4A7FA8','#5DB08A','#3D8E6A','#D4925A','#B07030'];
+let invChart = null;
+
+async function loadInventario() {
+  try {
+    const inventario = await apiFetch('/api/inventario');
+    if (!Array.isArray(inventario)) return;
+
+    const map = {};
+    inventario.forEach(i => map[i.tipoSangre] = i);
+
+    // Stats
+    const totalU  = inventario.reduce((s,i) => s+(i.unidadesDisponibles||0), 0);
+    const totalMl = inventario.reduce((s,i) => s+(i.cantidadMlTotal||0), 0);
+    const conStock = inventario.filter(i=>(i.unidadesDisponibles||0)>0).length;
+    const bajo    = inventario.filter(i=>(i.unidadesDisponibles||0)<5).length;
+
+    setText('inv-total',    totalU);
+    setText('inv-conStock', conStock + ' / 8');
+    setText('inv-bajo',     bajo);
+    setText('inv-ml',       totalMl.toLocaleString('es-CO'));
+
+    // Alerta stock bajo
+    const tiposBajos = inventario.filter(i=>(i.unidadesDisponibles||0)<5).map(i=>i.tipoSangre);
+    const alertDiv = document.getElementById('alertaStock');
+    if (tiposBajos.length > 0) {
+      alertDiv.style.display = 'flex';
+      document.getElementById('alertaStockMsg').textContent =
+        `Los tipos ${tiposBajos.join(', ')} tienen menos de 5 unidades disponibles. Se recomienda convocar donantes.`;
+    } else {
+      alertDiv.style.display = 'none';
+    }
+
+    // Cards de sangre
+    const maxU = Math.max(...inventario.map(i=>i.unidadesDisponibles||0), 1);
+    document.getElementById('bloodCards').innerHTML = TIPOS.map((t, idx) => {
+      const inv  = map[t];
+      const u    = inv ? inv.unidadesDisponibles || 0 : 0;
+      const ml   = inv ? inv.cantidadMlTotal    || 0 : 0;
+      const pct  = Math.round(u / maxU * 100);
+      const col  = PALETTE[idx];
+      const cls  = u===0 ? 'status-none' : u<5 ? 'status-low' : 'status-ok';
+      const lbl  = u===0 ? 'Sin stock'  : u<5  ? 'Stock bajo' : 'Disponible';
+      return `
+      <div class="blood-card" onclick="verDetalleTipo('${t}')">
+        <div class="blood-type" style="color:${col}">${t}</div>
+        <div class="blood-units" style="color:${col}">${u}</div>
+        <div class="blood-unit-label">unidades</div>
+        <div class="blood-ml">${ml.toLocaleString('es-CO')} ml</div>
+        <div class="blood-bar">
+          <div class="blood-bar-fill" style="width:${pct}%;background:${col}"></div>
+        </div>
+        <div class="blood-status ${cls}">${lbl}</div>
+      </div>`;
+    }).join('');
+
+    // Chart
+    buildChart(map);
+
+    // Tabla compatibilidad
+    buildTablaCompatibilidad(map);
+
+  } catch(e) {
+    document.getElementById('bloodCards').innerHTML =
+      `<div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-icon">⚠️</div>
+        <p>No se pudo cargar el inventario</p>
+      </div>`;
+    toast('error','Error','No se pudo conectar con el servidor.');
+  }
+}
+
+function buildChart(map) {
+  const ctx = document.getElementById('chartInv');
+  if (!ctx) return;
+  if (invChart) invChart.destroy();
+  const datos = TIPOS.map(t => map[t] ? map[t].unidadesDisponibles||0 : 0);
+  invChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: TIPOS,
+      datasets: [{
+        label: 'Unidades disponibles',
+        data: datos,
+        backgroundColor: TIPOS.map((t,i) => PALETTE[i] + 'CC'),
+        borderColor: PALETTE,
+        borderWidth: 2,
+        borderRadius: 10,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.raw} unidades disponibles`,
+            afterLabel: ctx => {
+              const t  = TIPOS[ctx.dataIndex];
+              const ml = map[t] ? map[t].cantidadMlTotal||0 : 0;
+              return ` ${ml.toLocaleString('es-CO')} ml totales`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Nunito', weight: '700', size: 13 } } },
+        y: {
+          grid: { color: '#F5E4E4' },
+          ticks: { font: { family: 'Nunito' }, stepSize: 1, precision: 0 },
+          min: 0
+        }
+      }
+    }
+  });
+}
+
+function buildTablaCompatibilidad(map) {
+  const tbody = document.getElementById('tablaCompatibilidad');
+  tbody.innerHTML = TIPOS.map((t, idx) => {
+    const inv = map[t];
+    const u   = inv ? inv.unidadesDisponibles||0 : 0;
+    const col = PALETTE[idx];
+    const compat = COMPATIBILIDAD[t];
+    const cls  = u===0 ? 'badge-danger' : u<5 ? 'badge-warn' : 'badge-ok';
+    return `
+    <tr style="border-bottom:1px solid var(--border-soft);transition:.15s"
+        onmouseover="this.style.background='var(--primary-pale)'"
+        onmouseout="this.style.background=''">
+      <td style="padding:12px 14px">
+        <span class="badge" style="background:${col}22;color:${col};border:1.5px solid ${col}55;font-size:14px">${t}</span>
+      </td>
+      <td style="padding:12px 14px">
+        <div style="display:flex;flex-wrap:wrap;gap:4px">
+          ${compat.dona.map(x=>`<span class="badge badge-blood" style="font-size:10px">${x}</span>`).join('')}
+        </div>
+      </td>
+      <td style="padding:12px 14px">
+        <div style="display:flex;flex-wrap:wrap;gap:4px">
+          ${compat.recibe.map(x=>`<span class="badge badge-info" style="font-size:10px">${x}</span>`).join('')}
+        </div>
+      </td>
+      <td style="padding:12px 14px">
+        <span class="badge ${cls}">${u} ud.</span>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function verDetalleTipo(tipo) {
+  // Podría abrir un modal de detalle por tipo
+}
+
+function setText(id,v){ const e=document.getElementById(id); if(e) e.textContent=v; }
+document.addEventListener('DOMContentLoaded', loadInventario);
+</script>
+</body>
+</html>
